@@ -48,7 +48,7 @@ async function connect(){
   else{animes=data.animes||[];sha=meta.sha;dirty=false;say("Connecté.")}
   home();
 }
-const keep=()=>write(DRAFT,{animes,sha,dirty,repo:cfg.owner+"/"+cfg.repo});
+const keep=()=>dirty?write(DRAFT,{animes,sha,dirty,repo:cfg.owner+"/"+cfg.repo}):localStorage.removeItem(DRAFT);
 async function publish(){
   if(busy) return; busy=true; dirty=true; keep(); say("Publication…");
   try{
@@ -85,6 +85,7 @@ function form(a,original){
   $("#main").innerHTML=`<h2>${a.id>0?"Corriger":"Fiche"}</h2>
   <label for="title">Titre</label><input id="title" value="${v("title")}">
   <label for="franchise">Nom de la saga (le même pour toutes ses saisons et ses films)</label><input id="franchise" value="${v("franchise")}">
+  <label for="studio">Studio d'animation</label><input id="studio" value="${v("studio")}">
   <label for="format">Type</label><select id="format">${Object.entries(FMT).map(([k,l])=>`<option value="${k}" ${(a.format||base.format)===k?"selected":""}>${l}</option>`).join("")}</select>
   <label for="episodes">Nombre d'épisodes</label><input id="episodes" type="number" min="1" value="${v("episodes")}">
   <label for="duration">Durée (minutes)</label><input id="duration" type="number" min="1" value="${v("duration")}">
@@ -96,7 +97,7 @@ function form(a,original){
 }
 function submit(){
   const a={id:edit.id};
-  for(const k of ["title","franchise","format","episodes","duration","year","synopsis"]){
+  for(const k of ["title","franchise","studio","format","episodes","duration","year","synopsis"]){
     let v=$("#"+k).value.trim(); if(["episodes","duration","year"].includes(k)) v=Math.floor(+v)||"";
     if(v!==""&&(a.id<0||v!==base[k]||edit[k]!==undefined)) a[k]=v;
   }
@@ -112,7 +113,7 @@ function search(){
 async function go(){
   const q=$("#aq").value.trim(); if(!q) return; say("Recherche…");
   try{
-    const r=await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:`query($q:String){Page(perPage:15){media(search:$q,type:ANIME,isAdult:false){id title{romaji english} format episodes duration seasonYear coverImage{large}}}}`,variables:{q}})});
+    const r=await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:`query($q:String){Page(perPage:15){media(search:$q,type:ANIME,isAdult:false){id title{romaji english} format episodes duration seasonYear coverImage{large} studios(isMain:true){nodes{name}}}}}`,variables:{q}})});
     if(!r.ok) throw 0;
     hits=(await r.json()).data.Page.media; say("");
     $("#hits").innerHTML=hits.map((m,i)=>`<div class="line"><img src="${esc(m.coverImage.large)}" alt=""><div><b>${esc(m.title.english||m.title.romaji)}</b><br><small>${esc([FMT[m.format],m.seasonYear].filter(Boolean).join(" · "))}</small></div><button data-pick="${i}">Corriger</button></div>`).join("")||"Aucun résultat.";
@@ -132,7 +133,7 @@ document.addEventListener("click",async ev=>{
   else if("ani" in d) search();
   else if("go" in d) go();
   else if("pick" in d){
-    const m=hits[d.pick], o={title:m.title.english||m.title.romaji,format:m.format,episodes:m.episodes,duration:m.duration,year:m.seasonYear};
+    const m=hits[d.pick], o={title:m.title.english||m.title.romaji,format:m.format,episodes:m.episodes,duration:m.duration,year:m.seasonYear,studio:m.studios?.nodes[0]?.name||""};
     form(animes.find(x=>x.id===m.id)||{id:m.id},o);
   }
   else if("save" in d) submit();
@@ -145,8 +146,8 @@ document.addEventListener("input",ev=>{if(ev.target.id==="find")rows(ev.target.v
 document.addEventListener("change",ev=>{
   if(ev.target.id!=="pic"||!ev.target.files[0]) return;
   const img=new Image(), url=URL.createObjectURL(ev.target.files[0]);
-  img.onload=()=>{const c=document.createElement("canvas");c.width=200;c.height=300;const k=Math.max(200/img.width,300/img.height);
-    c.getContext("2d").drawImage(img,(200-img.width*k)/2,(300-img.height*k)/2,img.width*k,img.height*k);picture=c.toDataURL("image/jpeg",.75);URL.revokeObjectURL(url);say("Affiche prête.")};
+  img.onload=()=>{const c=document.createElement("canvas");c.width=400;c.height=600;const k=Math.max(400/img.width,600/img.height);
+    c.getContext("2d").drawImage(img,(400-img.width*k)/2,(600-img.height*k)/2,img.width*k,img.height*k);picture=c.toDataURL("image/jpeg",.85);URL.revokeObjectURL(url);say("Affiche prête.")};
   img.src=url;
 });
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
