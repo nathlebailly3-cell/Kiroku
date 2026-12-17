@@ -1,0 +1,19 @@
+KIROKU - mise en ligne (une seule fois)
+
+1. Crée un compte sur github.com.
+2. Crée un dépôt PUBLIC nommé kiroku.
+3. "Add file" > "Upload files" : envoie tous les fichiers de ce dossier, puis "Commit changes".
+4. Settings > Pages > Deploy from a branch > branche main, dossier / (root) > Save.
+5. Attends quelques minutes. Tes adresses (remplace PSEUDO) :
+     Public  : https://PSEUDO.github.io/kiroku/index.html
+     Créateur: https://PSEUDO.github.io/kiroku/admin.html
+6. Clé créateur : photo de profil > Settings > Developer settings >
+   Personal access tokens > Fine-grained tokens > Generate new token.
+   Repository access : Only select repositories > kiroku
+   Permissions : Contents > Read and write
+   Copie la clé et colle-la dans Kiroku Studio. Ne la donne à personne.
+7. Installer : ouvre chaque adresse dans Chrome > menu ⋮ >
+   "Ajouter à l'écran d'accueil" ou "Installer l'application".
+
+Si tu renvoies les fichiers plus tard (nouvelle version), NE REMPLACE PAS
+catalogue.json : il contient tes fiches.
