@@ -92,7 +92,8 @@ function form(a,original){
   <label for="duration">Durée (minutes)</label><input id="duration" type="number" min="1" value="${v("duration")}">
   <label for="year">Année</label><input id="year" type="number" min="1900" value="${v("year")}">
   <label for="synopsis">Synopsis</label><textarea id="synopsis" rows="5">${v("synopsis")}</textarea>
-  <label for="trailer">Bande-annonce VF ou sous-titres français (lien YouTube)</label><input id="trailer" value="${a.trailer?"https://youtu.be/"+esc(a.trailer):""}">
+  <label for="trailer">Bande-annonce en VF (lien YouTube)</label><input id="trailer" value="${a.trailer?"https://youtu.be/"+esc(a.trailer):""}">
+  <label for="trailerSub">Bande-annonce en VOSTFR, si pas de VF (lien YouTube)</label><input id="trailerSub" value="${a.trailerSub?"https://youtu.be/"+esc(a.trailerSub):""}">
   <label for="pic">Affiche</label><input id="pic" type="file" accept="image/*">
   <button class="on" data-save>Enregistrer et publier</button><button data-back>Annuler</button>`;
   scrollTo(0,0);
@@ -104,6 +105,7 @@ function submit(){
     if(v!==""&&(a.id<0||v!==base[k]||edit[k]!==undefined)) a[k]=v;
   }
   const tv=$("#trailer").value.trim(), yt=ytId(tv); if(tv&&!yt){say("Lien YouTube non reconnu.");return} if(yt) a.trailer=yt;
+  const ts=$("#trailerSub").value.trim(), ys=ytId(ts); if(ts&&!ys){say("Lien YouTube VOSTFR non reconnu.");return} if(ys) a.trailerSub=ys;
   if(picture) a.cover=picture;
   if(a.id<0&&!a.title){say("Il faut un titre.");return}
   if(a.id>0){a.label=$("#title").value.trim()||base.title}
