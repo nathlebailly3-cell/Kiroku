@@ -83,6 +83,15 @@ service cloud.firestore {
         allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
       }
     }
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+    match /follows/{fid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.from == request.auth.uid && fid == request.auth.uid + '_' + request.resource.data.to;
+      allow delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
     match /announcements/{aid} {
       allow read: if signedIn();
       allow create: if isAdmin() && okText();
@@ -129,6 +138,46 @@ async function fbRules(){
   try{await navigator.clipboard.writeText(t);say("Règles copiées. Colle-les dans Firebase, Firestore Database, Règles.")}catch(e){box.select();say("Copie le texte affiché ci-dessous.")}
 }
 
+// ---- Actualités (news.json)
+let newsData={feeds:[],items:[]}, newsSha=null, newsImg="";
+async function newsLoad(){
+  say("Chargement…"); newsSha=null; newsData={feeds:[],items:[]};
+  try{
+    newsSha=(await(await gh("application/vnd.github.object+json",{},"news.json")).json()).sha;
+    const j=await(await gh("application/vnd.github.raw+json",{},"news.json")).json(); newsData={feeds:j.feeds||[],items:j.items||[]};
+  }catch(e){if(e.status!==404){say(e.message);return}}
+  say(""); newsForm();
+}
+function newsForm(){
+  newsImg="";
+  $("#main").innerHTML=`<h2>Actualités</h2><p><small>Les actualités de Manga-News s'affichent déjà toutes seules dans l'appli. Ici, tu ajoutes les tiennes.</small></p>
+  <label for="ntitle">Titre</label><input id="ntitle" maxlength="200">
+  <label for="ntext">Texte (facultatif)</label><textarea id="ntext" rows="4"></textarea>
+  <label for="nlink">Lien (facultatif, https://)</label><input id="nlink" autocapitalize="none">
+  <label for="npic">Image (facultatif)</label><input id="npic" type="file" accept="image/*">
+  <button class="on" data-nadd>Publier l'actualité</button><button data-back>Retour</button>
+  <h2>Mes actualités (${newsData.items.length})</h2>${[...newsData.items].reverse().map(n=>`<div class="line"><div><b>${esc(n.title)}</b><br><small>${new Date(n.t).toLocaleDateString("fr-FR")}</small></div><button data-ndel="${n.id}">Supprimer</button></div>`).join("")}
+  <h2>Flux d'actualités externes</h2><label for="nfeeds">Un lien RSS par ligne (https://…)</label><textarea id="nfeeds" rows="3" autocapitalize="none">${esc(newsData.feeds.map(f=>f.url).join("\n"))}</textarea><button data-nfeeds>Enregistrer les flux</button>`;
+}
+async function newsPush(msg){
+  busy=true; say("Publication…");
+  try{
+    const r=await(await gh("application/vnd.github+json",{method:"PUT",body:JSON.stringify({message:msg,content:b64(JSON.stringify(newsData)),...(newsSha?{sha:newsSha}:{})})},"news.json")).json();
+    newsSha=r.content.sha; say("Publié ✓ Visible dans l'appli d'ici quelques minutes."); busy=false; newsForm();
+  }catch(e){busy=false;say("Non publié : "+(e instanceof TypeError?"pas de connexion.":e.message));await newsLoad().catch(()=>{})}
+}
+function newsAdd(){
+  const title=$("#ntitle").value.trim(); if(!title){say("Il faut un titre.");return}
+  const link=$("#nlink").value.trim(); if(link&&!/^https:\/\//.test(link)){say("Le lien doit commencer par https://");return}
+  newsData.items.push({id:Date.now(),title,text:$("#ntext").value.trim(),link,img:newsImg,t:Date.now()});
+  newsData.items=newsData.items.slice(-40); newsPush("Nouvelle actualité");
+}
+function newsFeeds(){
+  const urls=$("#nfeeds").value.split("\n").map(x=>x.trim()).filter(Boolean);
+  if(urls.some(u=>!/^https:\/\/[^\s]+$/.test(u))){say("Chaque lien doit commencer par https://");return}
+  newsData.feeds=urls.slice(0,5).map(u=>({name:"Actualités",url:u})); newsPush("Flux d'actualités");
+}
+
 function login(){
   const onPages=location.hostname.endsWith(".github.io");
   const owner=cfg?.owner||(onPages?location.hostname.split(".")[0]:""), repo=cfg?.repo||(onPages?location.pathname.split("/")[1]:"")||"";
@@ -139,7 +188,7 @@ function login(){
   <p><small>La clé reste sur cet appareil. Ne la partage jamais.</small></p><button class="on" data-login>Se connecter</button>`;
 }
 function home(){
-  $("#main").innerHTML=`<button class="on" data-new>＋ Créer un anime</button><button data-ani>Corriger un anime existant</button><button data-fbcfg>Comptes et messages</button>
+  $("#main").innerHTML=`<button class="on" data-new>＋ Créer un anime</button><button data-ani>Corriger un anime existant</button><button data-fbcfg>Comptes et messages</button><button data-newsm>Actualités</button>
   ${dirty?`<button class="on" data-publish>Publier maintenant</button><button data-drop>Abandonner mes changements</button>`:""}
   <h2>Mes fiches (${animes.length})</h2><input id="find" placeholder="Rechercher…"><div id="rows"></div><p><button data-logout>Se déconnecter</button></p>`;
   rows("");
@@ -210,6 +259,10 @@ document.addEventListener("click",async ev=>{
     form(animes.find(x=>x.id===m.id)||{id:m.id},o);
   }
   else if("fbcfg" in d) fbForm();
+  else if("newsm" in d) newsLoad();
+  else if("nadd" in d) newsAdd();
+  else if("nfeeds" in d) newsFeeds();
+  else if("ndel" in d){newsData.items=newsData.items.filter(x=>String(x.id)!==d.ndel);newsPush("Actualité supprimée")}
   else if("fbsave" in d) fbSave();
   else if("fbrules" in d) fbRules();
   else if("save" in d) submit();
@@ -220,6 +273,9 @@ document.addEventListener("click",async ev=>{
 });
 document.addEventListener("input",ev=>{if(ev.target.id==="find")rows(ev.target.value)});
 document.addEventListener("change",ev=>{
+  if(ev.target.id==="npic"&&ev.target.files[0]){
+    const im=new Image(), u=URL.createObjectURL(ev.target.files[0]);
+    im.onload=()=>{const c=document.createElement("canvas");c.width=480;c.height=270;const k=Math.max(480/im.width,270/im.height);c.getContext("2d").drawImage(im,(480-im.width*k)/2,(270-im.height*k)/2,im.width*k,im.height*k);newsImg=c.toDataURL("image/jpeg",.8);URL.revokeObjectURL(u);say("Image prête.")};im.src=u;return}
   if(ev.target.id!=="pic"||!ev.target.files[0]) return;
   const img=new Image(), url=URL.createObjectURL(ev.target.files[0]);
   img.onload=()=>{const c=document.createElement("canvas");c.width=400;c.height=600;const k=Math.max(400/img.width,600/img.height);

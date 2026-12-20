@@ -14,3 +14,7 @@ IMPORTANT
 - Ne colle JAMAIS de "clé privée" ou "compte de service" : seulement le bloc firebaseConfig (il est public par nature).
 - Tu stockes les e-mails, listes et messages de tes abonnés : réponds aux demandes de suppression (le bouton "Supprimer mon compte" existe dans le profil), modère les messages, et vérifie l'âge minimum si tu vises un public jeune.
 - Le plan gratuit Firebase a des limites quotidiennes ; au-delà, les comptes cessent de fonctionner jusqu'au lendemain.
+
+MISE A JOUR (version 8)
+- Les règles Firestore ont changé (profils, abonnés). Si tu avais déjà collé des règles, recopie les nouvelles depuis Studio > Comptes et messages > "Copier les règles Firestore", puis Firebase > Firestore Database > Règles > Publier.
+- Actualités : dans Studio > Actualités tu peux écrire tes propres actualités et ajouter des flux RSS. Le flux Manga-News est déjà inclus.
