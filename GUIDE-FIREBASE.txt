@@ -1,0 +1,16 @@
+ACTIVER LES COMPTES ET LES MESSAGES (une seule fois, gratuit)
+
+1. Va sur console.firebase.google.com (compte Google) > Ajouter un projet > nom "kiroku" > désactive Google Analytics > Créer.
+2. Dans le projet : icône "</>" (Web) > nom "Kiroku" > Enregistrer. Copie le bloc "firebaseConfig" affiché (apiKey, authDomain, projectId, appId...).
+3. Menu Build > Authentication > Commencer > Adresse e-mail/Mot de passe > Activer > Enregistrer.
+4. Menu Build > Firestore Database > Créer une base de données > mode production > région europe (ex: eur3) > Activer.
+5. Ouvre Kiroku Studio > "Comptes et messages" > colle le bloc firebaseConfig > "Enregistrer et publier". Attends ~5 minutes.
+6. Ouvre l'appli Kiroku > Profil > Compte > crée TON compte (c'est le compte créateur). Note l'identifiant de compte (UID) affiché en bas.
+7. Retourne dans Studio > "Comptes et messages" > colle ton UID > "Enregistrer et publier" > "Copier les règles Firestore".
+8. Firebase > Firestore Database > onglet Règles > supprime tout, colle les règles > Publier.
+9. Dans Kiroku, déconnecte-toi puis reconnecte-toi : l'enveloppe en haut te montre la boîte de réception et l'annonce à tous.
+
+IMPORTANT
+- Ne colle JAMAIS de "clé privée" ou "compte de service" : seulement le bloc firebaseConfig (il est public par nature).
+- Tu stockes les e-mails, listes et messages de tes abonnés : réponds aux demandes de suppression (le bouton "Supprimer mon compte" existe dans le profil), modère les messages, et vérifie l'âge minimum si tu vises un public jeune.
+- Le plan gratuit Firebase a des limites quotidiennes ; au-delà, les comptes cessent de fonctionner jusqu'au lendemain.

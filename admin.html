@@ -34,8 +34,8 @@ const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){say("
 let cfg=read(CFG), animes=[], sha=null, dirty=false, busy=false, edit=null, base={}, picture="", hits=[];
 const say=t=>$("#state").textContent=t;
 
-async function gh(accept,opts={}){
-  const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/catalogue.json`,
+async function gh(accept,opts={},path="catalogue.json"){
+  const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path}`,
     {...opts,cache:"no-store",headers:{Authorization:"Bearer "+cfg.token,Accept:accept}});
   if(!r.ok){const e=new Error(r.status===401?"Clé refusée ou expirée.":r.status===404?"Dépôt ou catalogue.json introuvable (vérifie les noms et les droits de la clé).":r.status===403?"La clé n'a pas le droit d'écrire (Contents : Read and write).":r.status===409||r.status===422?"Le catalogue a changé ailleurs.":"GitHub a répondu "+r.status+".");e.status=r.status;throw e}
   return r;
@@ -61,6 +61,74 @@ async function publish(){
   busy=false; home();
 }
 
+
+// ---- Comptes et messages (Firebase)
+const b64=str=>{const bytes=new TextEncoder().encode(str);let bin="";for(let i=0;i<bytes.length;i+=32768)bin+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(bin)};
+let fbSha=null, fbCur={};
+const RULES=uid=>`rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.uid == '${uid}'; }
+    function okText() { return request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000; }
+
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+    match /chats/{uid} {
+      allow read, write: if signedIn() && (request.auth.uid == uid || isAdmin());
+      match /messages/{mid} {
+        allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+        allow create: if okText() && ((request.auth.uid == uid && request.resource.data.from == 'user') || (isAdmin() && request.resource.data.from == 'admin'));
+        allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
+      }
+    }
+    match /announcements/{aid} {
+      allow read: if signedIn();
+      allow create: if isAdmin() && okText();
+      allow delete: if isAdmin();
+    }
+  }
+}
+`;
+async function fbForm(){
+  say("Chargement…"); fbSha=null; fbCur={};
+  try{
+    fbSha=(await(await gh("application/vnd.github.object+json",{},"firebase-config.json")).json()).sha;
+    fbCur=await(await gh("application/vnd.github.raw+json",{},"firebase-config.json")).json();
+  }catch(e){if(e.status!==404){say(e.message);return}}
+  say("");
+  const shown=fbCur.projectId?JSON.stringify({apiKey:fbCur.apiKey,authDomain:fbCur.authDomain,projectId:fbCur.projectId,appId:fbCur.appId},null,1):"";
+  $("#main").innerHTML=`<h2>Comptes et messages</h2><p><small>État : ${fbCur.projectId?"activé (projet "+esc(fbCur.projectId)+")":"pas encore activé"}</small></p>
+  <label for="fbconf">Configuration Firebase (colle le bloc « firebaseConfig »)</label><textarea id="fbconf" rows="7" autocapitalize="none" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };'>${esc(shown)}</textarea>
+  <label for="fbuid">Identifiant (UID) de ton compte créateur</label><input id="fbuid" value="${esc(fbCur.adminUid||"")}" autocapitalize="none" placeholder="Visible dans l'appli Kiroku, Profil, Compte">
+  <label for="fbname">Nom affiché pour tes messages</label><input id="fbname" value="${esc(fbCur.adminName||"Le créateur")}">
+  <button class="on" data-fbsave>Enregistrer et publier</button><button data-fbrules>Copier les règles Firestore</button><button data-back>Retour</button>
+  <p><small>Colle seulement la configuration web de Firebase. Jamais de clé privée ni de compte de service.</small></p>
+  <textarea id="fbrulesout" rows="8" readonly hidden></textarea>`;
+  scrollTo(0,0);
+}
+function parseFb(t){const g=k=>(t.match(new RegExp(k+"[\"']?\\s*:\\s*[\"']([^\"']+)[\"']"))||[])[1]||"";return {apiKey:g("apiKey"),authDomain:g("authDomain"),projectId:g("projectId"),appId:g("appId")}}
+async function fbSave(){
+  if(busy) return;
+  const c=parseFb($("#fbconf").value), uid=$("#fbuid").value.trim();
+  if(!/^AIza[\w-]{30,}$/.test(c.apiKey)||!c.projectId||!c.appId){say("Configuration incomplète : il faut apiKey, projectId et appId.");return}
+  if(uid&&!/^[A-Za-z0-9]{10,}$/.test(uid)){say("Cet identifiant (UID) n'a pas l'air valide.");return}
+  const out={...c,authDomain:c.authDomain||c.projectId+".firebaseapp.com",adminUid:uid,adminName:$("#fbname").value.trim().slice(0,40)||"Le créateur"};
+  busy=true; say("Publication…");
+  try{
+    const r=await(await gh("application/vnd.github+json",{method:"PUT",body:JSON.stringify({message:"Configuration des comptes",content:b64(JSON.stringify(out,null,1)),...(fbSha?{sha:fbSha}:{})})},"firebase-config.json")).json();
+    fbSha=r.content.sha; fbCur=out; say(uid?"Publié ✓ Les comptes seront actifs dans quelques minutes.":"Publié ✓ Crée maintenant ton compte dans Kiroku, puis reviens ici avec ton UID.");
+  }catch(e){say("Non publié : "+(e instanceof TypeError?"pas de connexion.":e.message))}
+  busy=false;
+}
+async function fbRules(){
+  const uid=$("#fbuid").value.trim();
+  if(!/^[A-Za-z0-9]{10,}$/.test(uid)){say("Entre d'abord ton UID (visible dans Kiroku, Profil, Compte).");return}
+  const t=RULES(uid), box=$("#fbrulesout"); box.value=t; box.hidden=false;
+  try{await navigator.clipboard.writeText(t);say("Règles copiées. Colle-les dans Firebase, Firestore Database, Règles.")}catch(e){box.select();say("Copie le texte affiché ci-dessous.")}
+}
+
 function login(){
   const onPages=location.hostname.endsWith(".github.io");
   const owner=cfg?.owner||(onPages?location.hostname.split(".")[0]:""), repo=cfg?.repo||(onPages?location.pathname.split("/")[1]:"")||"";
@@ -71,7 +139,7 @@ function login(){
   <p><small>La clé reste sur cet appareil. Ne la partage jamais.</small></p><button class="on" data-login>Se connecter</button>`;
 }
 function home(){
-  $("#main").innerHTML=`<button class="on" data-new>＋ Créer un anime</button><button data-ani>Corriger un anime existant</button>
+  $("#main").innerHTML=`<button class="on" data-new>＋ Créer un anime</button><button data-ani>Corriger un anime existant</button><button data-fbcfg>Comptes et messages</button>
   ${dirty?`<button class="on" data-publish>Publier maintenant</button><button data-drop>Abandonner mes changements</button>`:""}
   <h2>Mes fiches (${animes.length})</h2><input id="find" placeholder="Rechercher…"><div id="rows"></div><p><button data-logout>Se déconnecter</button></p>`;
   rows("");
@@ -141,6 +209,9 @@ document.addEventListener("click",async ev=>{
     const m=hits[d.pick], o={title:m.title.english||m.title.romaji,format:m.format,episodes:m.episodes,duration:m.duration,year:m.seasonYear,studio:m.studios?.nodes[0]?.name||""};
     form(animes.find(x=>x.id===m.id)||{id:m.id},o);
   }
+  else if("fbcfg" in d) fbForm();
+  else if("fbsave" in d) fbSave();
+  else if("fbrules" in d) fbRules();
   else if("save" in d) submit();
   else if("back" in d) home();
   else if("publish" in d) publish();

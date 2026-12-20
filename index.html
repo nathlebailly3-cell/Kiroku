@@ -107,10 +107,26 @@ body.kb nav{display:none}
 .chip.pl{font-weight:700;border-color:transparent}
 .tag{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;margin:4px 6px 0 0}
 .tag.ok{background:#2ee57a22;color:#2ee57a}.tag.late{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc)}
+
+nav button{font-size:10px}
+.pos{background:var(--line)}.pos.p1{background:#ffd34d;color:#2b2100}.pos.p2{background:#d5dbe3;color:#1c2229}.pos.p3{background:#d99060;color:#2a1405}
+.line>.num.pos{width:32px;height:32px;font-size:14px}
+.line.rk .cover{width:56px;height:84px;flex:none}
+.mv{display:flex;flex-direction:column;gap:4px;flex:none}.mv button{padding:3px 12px;font-size:12px;min-height:0;line-height:1.2}
+.chips2{display:flex;gap:8px;overflow:auto;padding:4px 0 10px}.chips2 button{flex:none}
+.sec{display:flex;align-items:baseline;justify-content:space-between}.sec small{color:var(--mut)}
+.line.soon .cover{filter:saturate(.7)}
+header .hb{display:flex;gap:10px}header .hb .me[hidden]{display:none}
+#msgbtn{position:relative;font-size:18px;color:var(--txt)}#msgbtn.dot::after{content:"";position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:#ff4d4d;border:2px solid var(--bg)}
+.bubble{max-width:82%;padding:8px 12px;border-radius:16px;margin:6px 0;background:var(--card);word-break:break-word;white-space:pre-wrap}
+.bubble.me{margin-left:auto;background:color-mix(in srgb,var(--acc) 30%,var(--card))}.bubble small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
+.ann{border-left:3px solid var(--acc);padding:6px 12px;margin:8px 0;background:var(--card);border-radius:0 12px 12px 0}
+.chatbox{display:flex;gap:8px;margin-top:10px}.chatbox textarea{flex:1;min-height:44px;max-height:120px}
+.accbox input{margin:6px 0}
 </style>
 </head>
 <body>
-<header><div>記 Kiro<span>ku</span></div><button class="me" data-tab="me" id="me" aria-label="Mon profil"></button></header>
+<header><div>記 Kiro<span>ku</span></div><span class="hb"><button class="me" id="msgbtn" data-tab="msg" aria-label="Messages" hidden>✉</button><button class="me" data-tab="me" id="me" aria-label="Mon profil"></button></span></header>
 <main id="main"></main>
 <footer>Données et images : <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Ta liste reste sur cet appareil.</footer>
 <nav id="nav"></nav>
@@ -126,7 +142,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let list={}, memOnly=false;
 try{list=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){memOnly=true}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list,(k,v)=>k==="m"&&v&&typeof cat!=="undefined"&&cat[v.id]&&v.coverImage?.large?.startsWith("data:")?{...v,coverImage:{large:""}}:v))}catch(e){memOnly=true}};
+const save=()=>{if(typeof queueSync==="function")queueSync();try{localStorage.setItem(KEY,JSON.stringify(list,(k,v)=>k==="m"&&v&&typeof cat!=="undefined"&&cat[v.id]&&v.coverImage?.large?.startsWith("data:")?{...v,coverImage:{large:""}}:v))}catch(e){memOnly=true}};
 const cache={}, seen={};
 let cat={}; // catalogue publié depuis Kiroku Studio
 function fromStudio(a){
@@ -169,10 +185,19 @@ const studio=()=>Object.values(cat).filter(m=>m.id<0).reverse();
 let tab="home", filter="cur", q="", genre="", format="", sect="", agenda="mine", libq="", page=1, results=[], more=false, token=0;
 const COLORS={cur:"#4aa8ff",plan:"#8a97a5",done:"#4fd1b5",hold:"#ffb547",drop:"#ff6b6b"};
 
+const GAP=+new URLSearchParams(location.search).get("gap")||700;
+let gate=Promise.resolve();
+const slot=()=>{const prev=gate;gate=prev.then(()=>wait(GAP));return prev};
 async function gql(query,variables,fresh){
   const k=JSON.stringify([query,variables]);
   if(!fresh&&cache[k]) return merge(structuredClone(cache[k]));
-  const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query,variables})});
+  let r;
+  for(let tries=0;;tries++){
+    await slot();
+    r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query,variables})});
+    if(r.status!==429||tries>=2) break;
+    const ra=+r.headers.get("retry-after")||15; await wait(Math.min(Math.max(ra,3),25)*1000);
+  }
   if(r.status===429) throw new Error("Trop de requêtes : attends une minute puis réessaie.");
   if(!r.ok) throw new Error("AniList a répondu avec l'erreur "+r.status+".");
   const j=await r.json();
@@ -188,8 +213,11 @@ const img=m=>m.coverImage?.extraLarge||m.coverImage?.large||"";
 const cover=m=>bg(img(m));
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){memOnly=true}};
+let tomb=read("kiroku.tomb",{}); // anime retirés de ma liste (pour la synchronisation)
 const num=v=>Number.isFinite(+v)&&+v>0?Math.floor(+v):null;
-const slim=m=>({id:m.id,title:m.title,coverImage:m.coverImage,format:m.format,status:m.status,episodes:num(m.episodes),duration:num(m.duration),seasonYear:num(m.seasonYear||m.startDate?.year),startDate:m.startDate?{year:num(m.startDate.year),month:num(m.startDate.month),day:num(m.startDate.day)}:null,nextAiringEpisode:m.nextAiringEpisode?{episode:num(m.nextAiringEpisode.episode),airingAt:num(m.nextAiringEpisode.airingAt)}:null,manual:!!m.manual});
+const slim=m=>({id:m.id,title:m.title,coverImage:m.coverImage,format:m.format,status:m.status,episodes:num(m.episodes),duration:num(m.duration),seasonYear:num(m.seasonYear||m.startDate?.year),startDate:m.startDate?{year:num(m.startDate.year),month:num(m.startDate.month),day:num(m.startDate.day)}:null,nextAiringEpisode:m.nextAiringEpisode?{episode:num(m.nextAiringEpisode.episode),airingAt:num(m.nextAiringEpisode.airingAt)}:null,manual:!!m.manual,studios:m.studios?.nodes?.length?{nodes:m.studios.nodes.map(x=>({id:x.id,name:x.name}))}:undefined});
+// garde les studios déjà connus quand une requête plus légère les ignore
+const keepSt=(n,old)=>{if(!n.studios&&old?.studios)n.studios=old.studios;return n};
 // Nombre d'épisodes déjà diffusés (0 = inconnu ou pas encore sorti)
 const aired=m=>m.status==="NOT_YET_RELEASED"?0:m.nextAiringEpisode?m.nextAiringEpisode.episode-1:(m.episodes||0);
 // Pour un anime en cours de diffusion : seulement les épisodes déjà sortis
@@ -249,7 +277,7 @@ async function crawl(ids,alive=()=>true){
     sagaInfo[gid]={t:title(head),c:img(head)}; sagaItems[gid]=a.map(slim);
   }
   for(const [id,x] of side) if(!found.has(id)&&groups[x.of]) groups[id]=groups[x.of];
-  for(const [id,m] of found) if(list[id]) list[id].m=slim(m);
+  for(const [id,m] of found) if(list[id]) list[id].m=keepSt(slim(m),list[id].m);
   write("kiroku.groups2",groups); write("kiroku.sagas2",sagaInfo); write("kiroku.items2",sagaItems); save();
   return {found,side};
 }
@@ -295,7 +323,8 @@ function line(e,extra,btn){
 
 function setEntry(m,patch){
   const e=list[m.id]||{m:slim(m),s:"plan",p:0,n:0};
-  Object.assign(e,patch,{m:slim(m),t:Date.now()});
+  Object.assign(e,patch,{m:keepSt(slim(m),e.m),t:Date.now()});
+  if(typeof tomb!=="undefined"&&tomb[m.id]) delete tomb[m.id];
   list[m.id]=e; save();
 }
 function setProgress(m,p){
@@ -357,19 +386,48 @@ async function refreshAiring(){
   try{
     const r=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids,type:ANIME){${F}}}}`,{ids},true);
     let ch=false;
-    for(const m of r.Page.media){const n=slim(m); if(list[m.id]&&JSON.stringify(n)!==JSON.stringify(list[m.id].m)){list[m.id].m=n;ch=true}}
+    for(const m of r.Page.media){const n=keepSt(slim(m),list[m.id]?.m); if(list[m.id]&&JSON.stringify(n)!==JSON.stringify(list[m.id].m)){list[m.id].m=n;ch=true}}
     if(ch){save(); if(tab==="home"&&!$("#dlg").open) home()}
   }catch(e){}
 }
+const inTxt=ts=>{const x=ts-Date.now()/1000;if(x<=0)return "bientôt";const d=Math.floor(x/86400),h=Math.floor(x%86400/3600),mi=Math.floor(x%3600/60);return "dans "+(d?d+" j "+h+" h":h?h+" h "+mi+" min":Math.max(1,mi)+" min")};
+const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+const releaseTxt=m=>{const d=m.startDate||{};if(d.year&&d.month&&d.day)return "Sortie le "+d.day+" "+MOIS[d.month-1]+" "+d.year;if(d.year&&d.month)return "Sortie en "+MOIS[d.month-1]+" "+d.year;if(d.year||m.seasonYear)return "Sortie en "+(d.year||m.seasonYear);return "Date de sortie à venir"};
+const isSoon=m=>m.status==="NOT_YET_RELEASED"||(m.status==="RELEASING"&&aired(m)===0);
+function utdLine(e){
+  const m=e.m, av=aired(m), nx=m.nextAiringEpisode; seen[m.id]=seen[m.id]||m;
+  const when=nx?new Date(nx.airingAt*1000).toLocaleString("fr-FR",{weekday:"long",hour:"2-digit",minute:"2-digit"}):"";
+  return `<div class="line big" data-open="${m.id}"><div class="cover" ${cover(m)}></div><div><b class="one">${esc(title(m))}</b><small>${e.p} vu${e.p>1?"s":""} · ${av} sorti${av>1?"s":""}</small><br><span class="tag ok">✓ À jour</span>${nx?`<small>Ép. ${nx.episode} · ${esc(when)} (${inTxt(nx.airingAt)})</small>`:`<small>Prochain épisode : date à venir</small>`}<div class="prog"><i style="width:${av?Math.min(100,e.p/av*100):0}%"></i></div></div></div>`;
+}
+function soonLine(m,tag){
+  seen[m.id]=seen[m.id]||m;
+  return `<div class="line big soon" data-open="${m.id}"><div class="cover" ${cover(m)}></div><div><b class="one">${esc(title(m))}</b><br><small>${esc(releaseTxt(m))}</small><br><span class="tag late">${esc(tag)}</span></div></div>`;
+}
+// suites pas encore sorties des sagas que je suis
+function upcomingSequels(skip){
+  const mine=new Set(), out=[];
+  for(const e of Object.values(list)) if(e.m.id>0&&(e.s==="cur"||e.s==="done")) mine.add(gidOf(e.m));
+  for(const gid of mine) for(const x of sagaItems[gid]||[]) if(x.status==="NOT_YET_RELEASED"&&MAIN.includes(x.format)&&!list[x.id]&&!skip.has(x.id)&&!out.some(o=>o.id===x.id)) out.push(x);
+  return out.sort(order);
+}
 function home(){
-  const cur=Object.values(list).filter(e=>e.s==="cur").sort((a,b)=>b.t-a.t);
-  const air=cur.filter(e=>isAiring(e.m)), rest=cur.filter(e=>!isAiring(e.m));
-  const utd=air.filter(e=>aired(e.m)>0&&e.p>=aired(e.m)).length;
-  $("#main").innerHTML=(air.length?`<h2>En diffusion (${air.length})</h2><p class="mut"><span class="gdot"></span> ${utd} à jour · ${air.length-utd} à rattraper</p>${air.map(airLine).join("")}`:"")+
-  `<h2>En cours (${rest.length})</h2>`+(rest.length?rest.map(e=>{
+  const mine=Object.values(list).filter(e=>e.s==="cur"||e.s==="plan");
+  const soonE=mine.filter(e=>isSoon(e.m)&&(e.s==="cur"||e.m.status==="NOT_YET_RELEASED")).sort((a,b)=>date(a.m)-date(b.m));
+  const soonIds=new Set(soonE.map(e=>e.m.id));
+  const cur=Object.values(list).filter(e=>e.s==="cur"&&!soonIds.has(e.m.id)).sort((a,b)=>b.t-a.t);
+  const utd=cur.filter(e=>isAiring(e.m)&&aired(e.m)>0&&e.p>=aired(e.m)).sort((a,b)=>(a.m.nextAiringEpisode?.airingAt||9e12)-(b.m.nextAiringEpisode?.airingAt||9e12));
+  const utdIds=new Set(utd.map(e=>e.m.id));
+  const now=cur.filter(e=>!utdIds.has(e.m.id));
+  const seqs=upcomingSequels(new Set([...soonIds]));
+  const nowHtml=now.length?now.map(e=>{
+    if(isAiring(e.m)) return airLine(e);
     seen[e.m.id]=seen[e.m.id]||e.m; const max=e.m.episodes||aired(e.m);
     return `<div class="line big" data-open="${e.m.id}"><div class="cover" ${cover(e.m)}></div><div><b class="one">${esc(title(e.m))}</b><small>Épisode ${e.p} / ${e.m.episodes||"?"}</small><div class="prog"><i style="width:${max?Math.min(100,e.p/max*100):0}%"></i></div></div>${e.p<aired(e.m)?`<button class="plus" data-inc="${e.m.id}" aria-label="Épisode vu">+</button>`:""}</div>`}).join("")
-    :`<p class="msg">Ajoute un anime « En cours » depuis Explorer pour le retrouver ici.</p>`);
+    :`<p class="msg">${utd.length?"Tu as tout vu pour le moment.":"Ajoute un anime « En cours » depuis Explorer pour le retrouver ici."}</p>`;
+  $("#main").innerHTML=
+    `<div class="sec"><h2>En cours (${now.length})</h2></div>${nowHtml}`+
+    (utd.length?`<div class="sec"><h2>À jour (${utd.length})</h2><small><span class="gdot"></span> en attente du prochain épisode</small></div>${utd.map(utdLine).join("")}`:"")+
+    (soonE.length||seqs.length?`<div class="sec"><h2>À venir (${soonE.length+seqs.length})</h2></div>${soonE.map(e=>soonLine(e.m,STAT[e.s])).join("")}${seqs.map(m=>soonLine(m,"Suite")).join("")}`:"");
   refreshAiring();
 }
 
@@ -503,11 +561,206 @@ function profile(){
   <h2>Répartition</h2><div class="split">${Object.keys(STAT).map(k=>`<i style="width:${a.length?count(k)/a.length*100:0}%;background:${COLORS[k]}"></i>`).join("")}</div>
   <div class="stats">${Object.entries(STAT).map(([k,l])=>`<div><span class="dot" style="background:${COLORS[k]}"></span>${l} : <b>${count(k)}</b></div>`).join("")}</div>
   ${installEvt?`<div class="row"><button class="on" data-install>Installer l'application</button></div>`:""}
+  ${accountHtml()}
   <h2>Sauvegarde</h2><p class="mut">Exporte ta liste de temps en temps pour ne pas la perdre.</p>
   <div class="row"><button data-export>Exporter</button><button data-import>Importer</button></div>
   <input type="file" id="file" accept=".json,application/json" hidden>
   ${memOnly?`<p class="msg">Ce navigateur bloque l'enregistrement : exporte ta liste avant de fermer.</p>`:""}`;
 }
+
+/* ---------- Classement par année ---------- */
+let rank=read("kiroku.rank",{}), rankYear=new Date().getFullYear();
+const yearOf=m=>m.seasonYear||m.startDate?.year||0;
+const rankPool=y=>Object.values(list).filter(e=>(e.s==="done"||e.p>0)&&yearOf(e.m)===y);
+function rankIds(y){
+  const pool=rankPool(y), ids=new Set(pool.map(e=>e.m.id)), saved=(rank[y]||[]).filter(id=>ids.has(id));
+  const rest=pool.filter(e=>!saved.includes(e.m.id)).sort((a,b)=>(b.n||0)-(a.n||0)||b.t-a.t).map(e=>e.m.id);
+  return [...saved,...rest];
+}
+function rankTab(){
+  const now=new Date().getFullYear();
+  const years=[...new Set([now,...Object.values(list).filter(e=>e.s==="done"||e.p>0).map(e=>yearOf(e.m)).filter(Boolean)])].sort((a,b)=>b-a);
+  if(!years.includes(rankYear)) rankYear=years[0];
+  const ids=rankIds(rankYear);
+  $("#main").innerHTML=`<h2>Classement</h2><div class="chips2">${years.map(y=>`<button data-ryear="${y}" class="${y===rankYear?"on":""}">${y}</button>`).join("")}</div>
+  <p class="mut">${ids.length?`${ids.length} anime${ids.length>1?"s":""} sorti${ids.length>1?"s":""} en ${rankYear} que tu as regardé${ids.length>1?"s":""}. Utilise ▲ ▼ pour les classer.`:`Aucun anime de ${rankYear} dans ta liste pour le moment. Les animes sortis cette année que tu regardes ou termines apparaissent ici.`}</p>
+  ${ids.length>1?`<div class="row"><button data-rnote>Classer par ma note</button></div>`:""}
+  ${ids.map((id,i)=>{const e=list[id],m=e.m;seen[id]=seen[id]||m;
+    return `<div class="line rk" data-open="${id}"><span class="num pos${i<3?" p"+(i+1):""}">${i+1}</span><div class="cover${e.s==="done"&&finished(m)?" fin":""}" ${cover(m)}></div><div class="txt"><b>${esc(title(m))}</b><br><small>${e.n?`★ ${e.n}/10 · `:""}${esc(info(m))}</small></div><div class="mv"><button data-rup="${id}" aria-label="Monter" ${i?"":"disabled"}>▲</button><button data-rdown="${id}" aria-label="Descendre" ${i<ids.length-1?"":"disabled"}>▼</button></div></div>`}).join("")}`;
+}
+function rankMove(id,dir){
+  const ids=rankIds(rankYear), i=ids.indexOf(id), j=i+dir; if(i<0||j<0||j>=ids.length) return;
+  [ids[i],ids[j]]=[ids[j],ids[i]]; rank[rankYear]=ids; write("kiroku.rank",rank); rankTab();
+}
+
+
+/* ---------- Compte, synchronisation et messages (Firebase) ---------- */
+const FBU="https://www.gstatic.com/firebasejs/10.12.2/";
+let fbCfg=null, fb=null, fbErr="", acct=null, acctReady=false, syncing=false, pushT=0, syncInfo=read("kiroku.syncinfo",{});
+let anns=[], myMsgs=[], chats=[], thread=[], threadUid="", unsubs=[], threadUnsub=null, msgSeen=read("kiroku.msgseen",{});
+const isAdmin=()=>!!(acct&&fbCfg?.adminUid&&acct.uid===fbCfg.adminUid);
+const FBERR={"auth/email-already-in-use":"Cette adresse e-mail a déjà un compte. Touche « Se connecter ».","auth/invalid-email":"Adresse e-mail invalide.","auth/missing-password":"Écris ton mot de passe.","auth/weak-password":"Mot de passe trop court (6 caractères minimum).","auth/invalid-credential":"E-mail ou mot de passe incorrect.","auth/wrong-password":"E-mail ou mot de passe incorrect.","auth/user-not-found":"E-mail ou mot de passe incorrect.","auth/too-many-requests":"Trop d'essais. Réessaie dans quelques minutes.","auth/network-request-failed":"Pas de connexion internet.","auth/requires-recent-login":"Reconnecte-toi, puis réessaie.","permission-denied":"Accès refusé : le créateur doit encore mettre à jour les règles Firestore.","unavailable":"Service indisponible, réessaie plus tard."};
+const fbError=e=>e?.kiroku||FBERR[e?.code]||FBERR[String(e?.code||"").replace("firestore/","")]||"Erreur : "+(e?.code||e?.message||"inconnue");
+async function fbInit(){
+  if(fb||fbErr) return fb;
+  try{
+    const r=await fetch("firebase-config.json?t="+Date.now(),{cache:"no-store"});
+    if(!r.ok) throw 0;
+    fbCfg=await r.json(); if(!fbCfg.apiKey||!fbCfg.projectId) throw 0;
+  }catch(e){fbCfg=null;fbErr="off";if(tab==="me")profile();return null}
+  updateMsgBtn();
+  try{
+    const [A,U,S]=await Promise.all([import(FBU+"firebase-app.js"),import(FBU+"firebase-auth.js"),import(FBU+"firebase-firestore.js")]);
+    const app=A.initializeApp({apiKey:fbCfg.apiKey,authDomain:fbCfg.authDomain,projectId:fbCfg.projectId,appId:fbCfg.appId});
+    fb={A,U,S,auth:U.getAuth(app),db:S.getFirestore(app)};
+    U.onAuthStateChanged(fb.auth,onAuth);
+  }catch(e){fbErr="load";acctReady=true;if(tab==="me")profile()}
+  return fb;
+}
+async function onAuth(u){
+  acct=u||null; acctReady=true;
+  unsubs.forEach(f=>{try{f()}catch(e){}}); unsubs=[]; anns=[];myMsgs=[];chats=[];thread=[];threadUid="";
+  if(threadUnsub){try{threadUnsub()}catch(e){}threadUnsub=null}
+  if(acct){await syncNow(); listen()}
+  updateMsgBtn(); if(tab==="me") profile(); else if(tab==="msg") msgTab();
+}
+const replacer=(k,v)=>k==="coverImage"&&v&&typeof v.large==="string"&&v.large.startsWith("data:")&&v.large.length>40000?{large:""}:v;
+function mergeRemote(rl,rt){
+  for(const [id,t] of Object.entries(rt||{})) if(+t>(tomb[id]||0)) tomb[id]=+t;
+  for(const [id,r] of Object.entries(rl||{})){
+    if(!Number.isInteger(r?.m?.id)||!r.m.title||!STAT[r.s]) continue;
+    const l=list[id];
+    if(!l||(+r.t||0)>(+l.t||0)) list[id]={m:slim(r.m),s:r.s,p:Math.max(0,parseInt(r.p)||0),n:Math.min(10,Math.max(0,parseInt(r.n)||0)),t:+r.t||0};
+  }
+  for(const id of Object.keys(list)) if(tomb[id]&&tomb[id]>(list[id].t||0)) delete list[id];
+  write("kiroku.tomb",tomb);
+}
+async function syncNow(){
+  if(!acct||!fb||syncing) return; syncing=true;
+  const before=JSON.stringify(list);
+  try{
+    const S=fb.S, ref=S.doc(fb.db,"users",acct.uid), snap=await S.getDoc(ref);
+    if(snap.exists()){
+      const d=snap.data(); let rl={},rt={};
+      try{rl=JSON.parse(d.list||"{}");rt=JSON.parse(d.tomb||"{}")}catch(e){}
+      mergeRemote(rl,rt); save();
+    }
+    const body=JSON.stringify(list,replacer);
+    if(body.length>900000){const e=new Error("big");e.kiroku="Ta liste est trop volumineuse pour être synchronisée.";throw e}
+    await S.setDoc(ref,{list:body,tomb:JSON.stringify(tomb),updated:Date.now(),email:acct.email||""});
+    syncInfo={t:Date.now(),ok:true};
+  }catch(e){syncInfo={t:Date.now(),ok:false,err:fbError(e)}}
+  write("kiroku.syncinfo",syncInfo); syncing=false;
+  if(JSON.stringify(list)!==before&&["home","list","rank"].includes(tab)&&!$("#dlg").open) render();
+  else if(tab==="me") profile();
+}
+function queueSync(){ if(!acct||!fb||syncing) return; clearTimeout(pushT); pushT=setTimeout(syncNow,3000) }
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&acct)syncNow()});
+
+function listen(){
+  const S=fb.S, uid=acct.uid, errH=e=>{syncInfo={...syncInfo,msgErr:fbError(e)};msgRefresh()};
+  unsubs.push(S.onSnapshot(S.query(S.collection(fb.db,"announcements"),S.orderBy("t","desc"),S.limit(20)),s=>{anns=s.docs.map(d=>({id:d.id,...d.data()}));msgRefresh()},errH));
+  if(isAdmin()) unsubs.push(S.onSnapshot(S.query(S.collection(fb.db,"chats"),S.orderBy("t","desc"),S.limit(100)),s=>{chats=s.docs.map(d=>({id:d.id,...d.data()}));msgRefresh()},errH));
+  else unsubs.push(S.onSnapshot(S.query(S.collection(fb.db,"chats",uid,"messages"),S.orderBy("t","asc"),S.limit(200)),s=>{myMsgs=s.docs.map(d=>({id:d.id,...d.data()}));msgRefresh()},errH));
+}
+function openThread(uid){
+  threadUid=uid; thread=[];
+  if(threadUnsub){try{threadUnsub()}catch(e){}}
+  const S=fb.S;
+  threadUnsub=S.onSnapshot(S.query(S.collection(fb.db,"chats",uid,"messages"),S.orderBy("t","asc"),S.limit(200)),s=>{thread=s.docs.map(d=>({id:d.id,...d.data()}));markSeen();msgRefresh()},()=>{});
+  msgSeen["adm:"+uid]=Date.now(); write("kiroku.msgseen",msgSeen); msgTab();
+}
+function unread(){
+  if(!acct) return false;
+  if(isAdmin()) return chats.some(c=>c.lastFrom==="user"&&c.t>(msgSeen["adm:"+c.id]||0));
+  const last=Math.max(0,...myMsgs.filter(m=>m.from==="admin").map(m=>m.t||0),...anns.map(a=>a.t||0));
+  return last>(msgSeen.u||0);
+}
+function markSeen(){
+  if(tab!=="msg") return;
+  if(isAdmin()){if(threadUid)msgSeen["adm:"+threadUid]=Date.now()}else msgSeen.u=Date.now();
+  write("kiroku.msgseen",msgSeen);
+}
+function updateMsgBtn(){const b=$("#msgbtn");b.hidden=!fbCfg;b.classList.toggle("dot",unread()&&tab!=="msg")}
+const when=t=>t?new Date(t).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+const bubbles=a=>a.map(m=>{const mine=isAdmin()?m.from==="admin":m.from==="user";return `<div class="bubble ${mine?"me":""}">${esc(m.text)}<small>${mine?"":(m.from==="admin"?esc(fbCfg.adminName||"Le créateur")+" · ":"")}${esc(when(m.t))}</small></div>`}).join("")||`<p class="mut">Aucun message pour le moment.</p>`;
+function msgTab(){
+  if(tab!=="msg"){tab="msg"}
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.remove("on"));
+  const box=h=>{$("#main").innerHTML=`<h2>Messages</h2>${h}`;updateMsgBtn()};
+  if(!fbCfg) return box(`<p class="msg">La messagerie n'est pas encore activée par le créateur.</p>`);
+  if(!acct) return box(`<p class="msg">Connecte-toi pour écrire au créateur et recevoir ses annonces.</p><div class="row"><button class="on" data-tab="me">Aller au profil</button></div>`);
+  markSeen();
+  const annHtml=()=>anns.map(a=>`<div class="ann"><small class="mut">Annonce · ${esc(when(a.t))}</small><br>${esc(a.text)}${isAdmin()?` <button data-anndel="${esc(a.id)}">Supprimer</button>`:""}</div>`).join("");
+  const input=`<div class="chatbox"><textarea id="msgtext" maxlength="1000" placeholder="Écrire un message…" aria-label="Message"></textarea><button class="on" data-send>Envoyer</button></div><p id="msgerr" class="mut" role="status"></p>`;
+  if(isAdmin()&&!threadUid) return box(`<h3>Annonce à tous</h3><div class="chatbox"><textarea id="anntext" maxlength="1000" placeholder="Nouvelle annonce visible par tous les comptes…" aria-label="Annonce"></textarea><button class="on" data-annsend>Publier</button></div><div id="annlist">${annHtml()}</div><h3>Conversations (${chats.length})</h3><div id="chatlist">${chatList()}</div>`);
+  if(isAdmin()){const c=chats.find(x=>x.id===threadUid)||{};return box(`<button data-chatback>← Boîte de réception</button><h3>${esc(c.name||c.email||"Conversation")}</h3><p class="mut"><small>${esc(c.email||"")}</small></p><div id="thread">${bubbles(thread)}</div>${input}`)}
+  box(`<div id="annlist">${annHtml()}</div><h3>Discussion avec ${esc(fbCfg.adminName||"le créateur")}</h3><div id="thread">${bubbles(myMsgs)}</div>${input}${syncInfo.msgErr?`<p class="msg">${esc(syncInfo.msgErr)}</p>`:""}`);
+  const t=$("#thread"); if(t) t.lastElementChild?.scrollIntoView({block:"end"});
+}
+const chatList=()=>chats.length?chats.map(c=>`<div class="line" data-chat="${esc(c.id)}"><div class="txt"><b>${esc(c.name||c.email||"Sans nom")}</b>${c.lastFrom==="user"&&c.t>(msgSeen["adm:"+c.id]||0)?` <span class="tag late">nouveau</span>`:""}<br><small>${esc(c.last||"")} · ${esc(when(c.t))}</small></div></div>`).join(""):`<p class="mut">Aucune conversation.</p>`;
+// met à jour sans effacer ce que la personne est en train d'écrire
+function msgRefresh(){
+  updateMsgBtn(); if(tab!=="msg") return;
+  const th=$("#thread"), al=$("#annlist"), cl=$("#chatlist");
+  if(!th&&!cl) return msgTab();
+  if(th) th.innerHTML=bubbles(isAdmin()?thread:myMsgs);
+  if(al) al.innerHTML=anns.map(a=>`<div class="ann"><small class="mut">Annonce · ${esc(when(a.t))}</small><br>${esc(a.text)}${isAdmin()?` <button data-anndel="${esc(a.id)}">Supprimer</button>`:""}</div>`).join("");
+  if(cl) cl.innerHTML=chatList();
+  markSeen(); th?.lastElementChild?.scrollIntoView({block:"end"});
+}
+async function sendMsg(){
+  const ta=$("#msgtext"), text=ta.value.trim(); if(!text||!acct) return;
+  const S=fb.S, admin=isAdmin(), to=admin?threadUid:acct.uid; if(!to) return;
+  ta.value=""; const now=Date.now(), from=admin?"admin":"user";
+  try{
+    await S.addDoc(S.collection(fb.db,"chats",to,"messages"),{from,text:text.slice(0,1000),t:now});
+    await S.setDoc(S.doc(fb.db,"chats",to),{last:text.slice(0,80),lastFrom:from,t:now,...(admin?{}:{name:prof.name||"",email:acct.email||""})},{merge:true});
+  }catch(e){ta.value=text;$("#msgerr").textContent=fbError(e)}
+}
+async function sendAnn(){
+  const ta=$("#anntext"), text=ta.value.trim(); if(!text||!isAdmin()) return;
+  try{await fb.S.addDoc(fb.S.collection(fb.db,"announcements"),{text:text.slice(0,1000),t:Date.now(),by:fbCfg.adminName||"Le créateur"});ta.value=""}catch(e){alert(fbError(e))}
+}
+function accountHtml(){
+  if(fbErr==="off") return `<h2>Compte</h2><p class="mut">La synchronisation et la messagerie ne sont pas encore activées par le créateur.</p>`;
+  if(fbErr==="load") return `<h2>Compte</h2><p class="mut">Impossible de joindre le service de comptes. Vérifie ta connexion et réessaie.</p>`;
+  if(!fbCfg||!acctReady) return `<h2>Compte</h2><p class="mut">Chargement…</p>`;
+  if(!acct) return `<h2>Compte</h2><div class="accbox"><p class="mut">Crée un compte pour retrouver ta liste sur tous tes appareils et écrire au créateur.</p>
+  <input id="accmail" type="email" autocomplete="email" autocapitalize="none" placeholder="Adresse e-mail" aria-label="Adresse e-mail">
+  <input id="accpw" type="password" autocomplete="current-password" placeholder="Mot de passe (6 caractères minimum)" aria-label="Mot de passe">
+  <label class="mut" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="accok" style="width:auto;margin-top:4px"> J'accepte que mon e-mail, ma liste et mes messages soient enregistrés en ligne (Google Firebase) pour la synchronisation et la messagerie. Je peux tout supprimer depuis mon profil.</label>
+  <div class="row"><button class="on" data-acc="new">Créer un compte</button><button data-acc="in">Se connecter</button><button data-acc="reset">Mot de passe oublié</button></div><p id="accmsg" class="mut" role="status"></p></div>`;
+  const si=syncInfo;
+  return `<h2>Compte</h2><div class="accbox"><p>Connecté : <b>${esc(acct.email||"")}</b> ${isAdmin()?`<span class="tag ok">Créateur</span>`:""}</p>
+  <p class="mut">${si.t?(si.ok?"Dernière synchronisation : "+esc(new Date(si.t).toLocaleString("fr-FR")):"Synchronisation en échec : "+esc(si.err||"")):"Pas encore synchronisé."}</p>
+  <div class="row"><button data-acc="sync">Synchroniser maintenant</button><button data-acc="out">Se déconnecter</button></div>
+  <p class="mut"><small>Identifiant du compte : <span id="uidtxt">${esc(acct.uid)}</span></small></p>
+  <div class="row"><button data-acc="del">Supprimer mon compte et mes données</button></div><p id="accmsg" class="mut" role="status"></p></div>`;
+}
+async function accAction(kind){
+  const out=$("#accmsg"), say=t=>{if(out)out.textContent=t};
+  if(!fb){say("Les comptes ne sont pas disponibles pour le moment.");return}
+  const em=$("#accmail")?.value.trim(), pw=$("#accpw")?.value;
+  try{
+    if(kind==="new"){
+      if(!$("#accok").checked){say("Coche la case pour accepter l'enregistrement de tes données.");return}
+      say("Création du compte…"); await fb.U.createUserWithEmailAndPassword(fb.auth,em,pw);
+    }else if(kind==="in"){say("Connexion…");await fb.U.signInWithEmailAndPassword(fb.auth,em,pw)}
+    else if(kind==="reset"){if(!em){say("Écris d'abord ton adresse e-mail.");return}await fb.U.sendPasswordResetEmail(fb.auth,em);say("E-mail de réinitialisation envoyé.")}
+    else if(kind==="out"){await fb.U.signOut(fb.auth)}
+    else if(kind==="sync"){say("Synchronisation…");await syncNow();profile()}
+    else if(kind==="del"){
+      if(!confirm("Supprimer ton compte, ta liste en ligne et tes messages ? Ta liste reste sur ce téléphone.")) return;
+      const S=fb.S,u=acct; say("Suppression…");
+      const ms=await S.getDocs(S.collection(fb.db,"chats",u.uid,"messages"));
+      for(const d of ms.docs) await S.deleteDoc(d.ref);
+      await S.deleteDoc(S.doc(fb.db,"chats",u.uid)); await S.deleteDoc(S.doc(fb.db,"users",u.uid));
+      await fb.U.deleteUser(u);
+    }
+  }catch(e){say(fbError(e))}
+}
+setTimeout(fbInit,150);
 
 /* ---------- Profil ---------- */
 const COLOR_CHOICES={Ambre:"#ffb547",Violet:"#b98cff",Bleu:"#55aaff",Vert:"#4fd18b",Rose:"#ff7ab8",Rouge:"#ff6b6b",Turquoise:"#3fd6d0"};
@@ -632,15 +885,17 @@ function bulkAdd(){
   $("#bres").innerHTML=`<p class="msg">${n} anime(s) ajouté(s).</p>`; $("#bulk").value="";
 }
 
-const ICONS={home:"M4 11l8-7 8 7v9h-5v-6H9v6H4z",explore:"M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5",list:"M6 4h12v17l-6-4-6 4z",cal:"M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",me:"M12 4a4 4 0 100 8 4 4 0 000-8zM5 21c0-4 3-6 7-6s7 2 7 6"};
+const ICONS={rank:"M8 4h8v5a4 4 0 01-8 0zM8 6H4v1a3 3 0 003 3M16 6h4v1a3 3 0 01-3 3M12 13v4M8 20h8M10 17h4",home:"M4 11l8-7 8 7v9h-5v-6H9v6H4z",explore:"M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5",list:"M6 4h12v17l-6-4-6 4z",cal:"M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",me:"M12 4a4 4 0 100 8 4 4 0 000-8zM5 21c0-4 3-6 7-6s7 2 7 6"};
 async function render(){
   const my=++token;
-  $("#nav").innerHTML=[["home","Accueil"],["explore","Explorer"],["list","Bibliothèque"],["cal","Agenda"],["me","Profil"]].map(([k,l])=>`<button data-tab="${k}" class="${tab===k?"on":""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>${l}</button>`).join("");
+  $("#nav").innerHTML=[["home","Accueil"],["explore","Explorer"],["list","Biblio."],["cal","Agenda"],["rank","Classement"],["me","Profil"]].map(([k,l])=>`<button data-tab="${k}" class="${tab===k?"on":""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>${l}</button>`).join("");
   try{
     if(tab==="home") home();
     else if(tab==="explore") explore();
     else if(tab==="list") myList();
     else if(tab==="cal") await calendar(my);
+    else if(tab==="rank") rankTab();
+    else if(tab==="msg") msgTab();
     else profile();
   }catch(e){ if(my===token) $("#main").insertAdjacentHTML("beforeend",`<p class="msg">${esc(errText(e))} <button data-retry>Réessayer</button></p>`); }
 }
@@ -709,7 +964,7 @@ function drawSheet(){
   <select id="status" aria-label="Statut"><option value="">Pas dans ma liste</option>${Object.entries(STAT).map(([k,l])=>`<option value="${k}" ${e?.s===k?"selected":""}>${l}</option>`).join("")}</select>
   ${e?`<div style="margin-top:8px"><select id="note" aria-label="Ma note"><option value="0">Ma note : aucune</option>${[10,9,8,7,6,5,4,3,2,1].map(v=>`<option value="${v}" ${e.n===v?"selected":""}>Ma note : ${v}/10</option>`).join("")}</select></div>`:""}
   ${desc?`<h2>Synopsis</h2><p class="mut">${esc(desc)}</p>${synNote?`<p><small class="mut">${synNote}</small></p>`:""}`:""}
-  ${frError?`<p class="msg">${esc(frError)}</p>`:""}
+  ${frError?`<p class="msg">${esc(frError)} <button data-sheetretry>Réessayer</button></p>`:""}
   ${(()=>{
     const ok=(id,site)=>/^[\w-]{6,20}$/.test(id||"")&&["youtube","dailymotion"].includes(site);
     // Priorité : VF, puis VOSTFR, puis la version d'origine
@@ -725,11 +980,11 @@ function drawSheet(){
 /* ---------- Événements ---------- */
 function keepScroll(fn){const y=$("#dlg").scrollTop;fn();$("#dlg").scrollTop=y}
 document.addEventListener("click",ev=>{
-  const t=ev.target.closest("[data-inc],[data-open],[data-tab],[data-filter],[data-format],[data-more],[data-retry],[data-close],[data-ep],[data-showmore],[data-franchise],[data-export],[data-import],[data-sect],[data-agenda],[data-manual],[data-medit],[data-msave],[data-bulk],[data-bsearch],[data-badd],[data-install],[data-studio],[data-smore],[data-pedit],[data-psave],[data-color],[data-trailer],[data-ftog]");
+  const t=ev.target.closest("[data-inc],[data-open],[data-tab],[data-filter],[data-format],[data-more],[data-retry],[data-close],[data-ep],[data-showmore],[data-franchise],[data-export],[data-import],[data-sect],[data-agenda],[data-manual],[data-medit],[data-msave],[data-bulk],[data-bsearch],[data-badd],[data-install],[data-studio],[data-smore],[data-pedit],[data-psave],[data-color],[data-trailer],[data-ftog],[data-ryear],[data-rup],[data-rdown],[data-rnote],[data-sheetretry],[data-acc],[data-chat],[data-chatback],[data-send],[data-annsend],[data-anndel]");
   if(!t) return; const d=t.dataset;
   if("inc" in d){const e=list[d.inc];setProgress(e.m,e.p+1);render()}
   else if("open" in d) openSheet(+d.open);
-  else if("tab" in d){tab=d.tab;render();scrollTo(0,0)}
+  else if("tab" in d){tab=d.tab;render();scrollTo(0,0);updateMsgBtn()}
   else if("filter" in d){filter=d.filter;myList()}
   else if("format" in d){format=d.format;explore()}
   else if("sect" in d){sect=sect===d.sect?"":d.sect;explore()}
@@ -751,6 +1006,17 @@ document.addEventListener("click",ev=>{
   else if("trailer" in d){const [site,id]=d.trailer.split(":");
     $("#video").innerHTML=`<div class="video"><iframe src="${site==="youtube"?"https://www.youtube-nocookie.com/embed/":"https://www.dailymotion.com/embed/video/"}${encodeURIComponent(id)}?autoplay=1" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`}
   else if("ftog" in d){filtersOpen=!filtersOpen;$("#filters").hidden=!filtersOpen;t.classList.toggle("on",filtersOpen||!!(genre||format||sect))}
+  else if("ryear" in d){rankYear=+d.ryear;rankTab()}
+  else if("rup" in d) rankMove(+d.rup,-1);
+  else if("rdown" in d) rankMove(+d.rdown,1);
+  else if("rnote" in d){rank[rankYear]=rankIds(rankYear).sort((a,b)=>(list[b].n||0)-(list[a].n||0));write("kiroku.rank",rank);rankTab()}
+  else if("sheetretry" in d) openSheet(current.id);
+  else if("acc" in d) accAction(d.acc);
+  else if("chat" in d) openThread(d.chat);
+  else if("chatback" in d){threadUid="";if(threadUnsub){threadUnsub();threadUnsub=null}msgTab()}
+  else if("send" in d) sendMsg();
+  else if("annsend" in d) sendAnn();
+  else if("anndel" in d){if(confirm("Supprimer cette annonce ?"))fb.S.deleteDoc(fb.S.doc(fb.db,"announcements",d.anndel)).catch(e=>alert(fbError(e)))}
   else if("pedit" in d) profileForm();
   else if("psave" in d) profileSave();
   else if("color" in d){draft.color=d.color;document.querySelectorAll("[data-color]").forEach(b=>b.classList.toggle("sel",b===t))}
@@ -786,7 +1052,7 @@ document.addEventListener("change",async ev=>{
     im.src=url;
   }
   else if(t.id==="status"){
-    if(!t.value){delete list[current.id];save()}
+    if(!t.value){delete list[current.id];tomb[current.id]=Date.now();write("kiroku.tomb",tomb);save()}
     else{
       const patch={s:t.value};
       if(t.value==="done") patch.p=aired(current);
