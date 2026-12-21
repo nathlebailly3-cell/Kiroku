@@ -152,6 +152,39 @@ header .me.dot::after{content:"";position:absolute;top:-3px;right:-3px;width:12p
 .chars{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.chr{text-align:center;font-size:13px}.chr .pic{aspect-ratio:2/3;border-radius:14px;background:var(--card) center/cover;margin-bottom:6px}.chr small{color:var(--mut);display:block}
 button.stat{font:inherit;color:inherit;border:1px solid var(--line);text-align:center;border-radius:16px}
 .who{display:flex;align-items:center;gap:10px}.who .avatar{width:44px;height:44px;font-size:16px;flex:none}
+
+nav button{font-size:9px;min-width:0;letter-spacing:-.2px;padding:8px 0}nav{padding:4px 1px;left:6px;right:6px}
+.seg{display:flex;background:var(--card);border-radius:999px;padding:4px;margin:8px 0 14px}
+.seg button{flex:1;border:0;background:none;padding:11px 4px;border-radius:999px;color:var(--mut);font-weight:700}
+.seg button.on{background:var(--acc);color:#1a1205}
+.reco{position:relative;margin:4px 0 6px}
+.rtrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;border-radius:22px;scrollbar-width:none}.rtrack::-webkit-scrollbar{display:none}
+.rslide{flex:0 0 100%;scroll-snap-align:start;height:200px;border:0;border-radius:22px;position:relative;background:#1a2433 center/cover;text-align:left;color:#fff;padding:0;overflow:hidden}
+.rslide::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#000d 0%,#0004 55%,#0000 100%)}
+.rtxt{position:absolute;left:16px;right:16px;bottom:14px;display:flex;flex-direction:column;gap:4px}
+.rtxt small{color:var(--acc);font-weight:800;letter-spacing:.3px;text-transform:uppercase;font-size:11px}.rtxt b{font-size:22px;line-height:1.15;text-shadow:0 2px 8px #000a}.rtxt span{font-size:13px;color:#e6edf3cc;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rdots{display:flex;justify-content:center;gap:6px;margin-top:8px}.rdots i{width:7px;height:7px;border-radius:50%;background:var(--line);transition:all .25s}.rdots i.on{background:var(--acc);width:20px;border-radius:6px}
+.reels{position:fixed!important;left:0;right:0;top:64px;bottom:86px;overflow-y:scroll;scroll-snap-type:y mandatory;background:#000;overscroll-behavior:contain;z-index:1;animation:none!important;scrollbar-width:none}.reels::-webkit-scrollbar{display:none}
+.reel{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#000}
+.rbg{position:absolute;inset:-20px;background:center/cover;filter:blur(26px) brightness(.55);transform:scale(1.1)}
+.rplay{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);aspect-ratio:16/9;background:#000 center/cover}
+.rplay iframe{width:100%;height:100%;border:0;display:block}
+.rtouch{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);aspect-ratio:16/9;z-index:2}
+.reel.paused .rtouch::after{content:"▶";position:absolute;inset:0;display:grid;place-items:center;font-size:54px;color:#fff;text-shadow:0 2px 14px #000}
+.rshade{position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(0deg,#000e,#0000);pointer-events:none;z-index:1}
+.rinfo{position:absolute;left:16px;right:96px;bottom:18px;z-index:3;display:flex;flex-direction:column;gap:6px;color:#fff}
+.rinfo .chip{background:#ffffff26;color:#fff;border-radius:999px;padding:12px 16px;text-decoration:none;font-weight:700;border:0}
+.rinfo b{font-size:20px;line-height:1.2;text-shadow:0 2px 8px #000}.rinfo small{color:#e6edf3cc}.rinfo .row{margin:2px 0 0}
+.rside{position:absolute;right:12px;bottom:18px;z-index:3;display:flex;flex-direction:column;gap:14px;align-items:center}
+.rb{width:54px;height:54px;border-radius:50%;border:0;background:#0009;color:#fff;display:grid;place-items:center;padding:0;backdrop-filter:blur(8px)}
+.rb svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rb.save{width:62px;height:auto;border-radius:20px;padding:10px 0;gap:2px}.rb.save small{font-size:10px;color:#fff}
+.rb.save.on{background:var(--acc);color:#1a1205}.rb.save.on small{color:#1a1205}.rb.save.on svg{fill:currentColor}
+.rbadge{display:inline-block;background:#ffffff26;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:700;width:max-content}
+.rload{position:absolute;inset:0;display:grid;place-items:center;color:#fff;text-align:center;padding:20px}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vcard{background:var(--card);border-radius:16px;overflow:hidden;border:0;padding:0;text-align:left;color:inherit}
+.vcard .vt{aspect-ratio:16/9;background:#000 center/cover;position:relative}.vcard .vt::after{content:"▶";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:26px;text-shadow:0 2px 10px #000}
+.vcard b{display:block;padding:8px 10px 2px;font-size:14px}.vcard small{display:block;padding:0 10px 10px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -216,24 +249,35 @@ const COLORS={cur:"#4aa8ff",plan:"#8a97a5",done:"#4fd1b5",hold:"#ffb547",drop:"#
 
 let lastTap=0; addEventListener("pointerdown",()=>{lastTap=Date.now()},{passive:true,capture:true});
 const idle=fn=>{const w=1200-(Date.now()-lastTap);w>0?setTimeout(()=>idle(fn),w):fn()};
-const GAP=+new URLSearchParams(location.search).get("gap")||700;
-let gate=Promise.resolve();
-const slot=()=>{const prev=gate;gate=prev.then(()=>wait(GAP));return prev};
-async function gql(query,variables,fresh){
+const gq=new URLSearchParams(location.search).get("gap");
+const GAP=gq!==null?+gq:1100, BGAP=GAP*2;
+let gate=Promise.resolve(), hiN=0, hiUntil=0;
+// le travail de fond (regroupement, mises à jour) passe toujours après ce que la personne vient de demander
+let bgLock=Promise.resolve();
+const slot=bg=>{
+  if(!bg){const prev=gate;gate=prev.then(()=>wait(GAP));return prev}
+  // fond : un seul à la fois, et seulement quand aucune demande de la personne n'attend
+  const mine=bgLock.then(async()=>{while(hiN>0||Date.now()<hiUntil) await wait(250);const prev=gate;gate=prev.then(()=>wait(BGAP));await prev});
+  bgLock=mine.catch(()=>{}); return mine;
+};
+async function gql(query,variables,fresh,bg){
   const k=JSON.stringify([query,variables]);
   if(!fresh&&cache[k]) return merge(structuredClone(cache[k]));
-  let r;
-  for(let tries=0;;tries++){
-    await slot();
-    r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query,variables})});
-    if(r.status!==429||tries>=2) break;
-    const ra=+r.headers.get("retry-after")||15; await wait(Math.min(Math.max(ra,3),25)*1000);
-  }
-  if(r.status===429) throw new Error("Trop de requêtes : attends une minute puis réessaie.");
-  if(!r.ok) throw new Error("AniList a répondu avec l'erreur "+r.status+".");
-  const j=await r.json();
-  if(!j.data) throw new Error("Réponse AniList invalide.");
-  cache[k]=j.data; return merge(structuredClone(j.data));
+  if(!bg) hiN++;
+  try{
+    let r;
+    for(let tries=0;;tries++){
+      await slot(bg);
+      r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query,variables})});
+      if(r.status!==429||tries>=(bg?3:2)) break;
+      const ra=+r.headers.get("retry-after")||20; await wait(Math.min(Math.max(ra,3),bg?65:25)*1000);
+    }
+    if(r.status===429) throw new Error("Trop de requêtes : attends une minute puis réessaie.");
+    if(!r.ok) throw new Error("AniList a répondu avec l'erreur "+r.status+".");
+    const j=await r.json();
+    if(!j.data) throw new Error("AniList : "+(j.errors?.[0]?.message||"réponse invalide"));
+    cache[k]=j.data; return merge(structuredClone(j.data));
+  }finally{ if(!bg){hiN--;hiUntil=Date.now()+1500} }
 }
 const errText=e=>e instanceof TypeError?"Connexion à AniList impossible. Vérifie internet et ouvre ce fichier dans un navigateur (pas dans un aperçu).":e.message;
 
@@ -288,7 +332,7 @@ async function crawl(ids,alive=()=>true){
   while(queue.length&&rounds<60&&alive()){
     const part=queue.splice(0,50); rounds++;
     let r;
-    try{r=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids,type:ANIME){${F} relations{edges{relationType node{type ${F}}}}}}}`,{ids:part})}
+    try{r=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids,type:ANIME){${F} relations{edges{relationType node{type ${F}}}}}}}`,{ids:part},false,true)}
     catch(e){if(e.message.startsWith("Trop")&&ids.length>1){queue.unshift(...part);await wait(65000);continue}throw e}
     for(const m of r.Page.media){
       found.set(m.id,m); u.find(m.id);
@@ -416,7 +460,7 @@ async function refreshAiring(){
   const ids=Object.values(list).filter(e=>e.s==="cur"&&e.m.id>0&&e.m.status==="RELEASING").map(e=>e.m.id).slice(0,50);
   if(!ids.length) return;
   try{
-    const r=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids,type:ANIME){${F}}}}`,{ids},true);
+    const r=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids,type:ANIME){${F}}}}`,{ids},true,true);
     let ch=false;
     for(const m of r.Page.media){const n=keepSt(slim(m),list[m.id]?.m); if(list[m.id]&&aired(n)>aired(list[m.id].m)){seen[m.id]=n;addNotif({k:"ep",key:"ep"+m.id+"_"+aired(n),mid:m.id,cover:img(n),title:"Nouvel épisode de "+title(n),text:"L'épisode "+aired(n)+" est maintenant disponible !"})}
       if(list[m.id]&&JSON.stringify(n)!==JSON.stringify(list[m.id].m)){list[m.id].m=n;ch=true}}
@@ -477,22 +521,22 @@ function explore(){
   <select id="genre" aria-label="Genre"><option value="">Tous les genres</option>${Object.entries(GENRES).map(([v,l])=>`<option value="${v}" ${genre===v?"selected":""}>${l}</option>`).join("")}</select>
   <div class="tiles" style="margin-top:10px">${Object.entries(SECT).map(([k,l])=>`<button data-sect="${k}" class="${sect===k?"on":""}">${l}</button>`).join("")}</div>
   </div>
-  <div class="row"><button data-manual>＋ Ajouter à la main</button><button data-bulk>＋ Ajouter une liste</button></div>
-  <div id="res" style="margin-top:6px"></div>`;
+  <div class="row"><button data-bulk>＋ Ajouter une liste</button></div>
+  <div id="recobox"></div><div id="res" style="margin-top:6px"></div>`;
   if(q||genre||format||sect) search(true); else showcase();
 }
 async function showcase(){
-  const my=++token, box=$("#res"); box.innerHTML=`<p class="msg">Chargement…</p>`;
+  const my=++token, box=$("#res"); box.innerHTML=`<p class="msg">Chargement…</p>`; drawReco();
   const a=season(0), b=season(1), part=`media(type:ANIME,isAdult:false,sort:POPULARITY_DESC,`;
+  const own=studio(), ownHtml=own.length?`<h2>Ajouts de Kiroku</h2><div class="strip">${sagas(own).map(x=>card(x.m,x.n)).join("")}</div>`:"";
   try{
     const r=await gql(`query($s:MediaSeason,$y:Int,$ns:MediaSeason,$ny:Int){now:Page(perPage:20){${part}season:$s,seasonYear:$y){${FL}}} next:Page(perPage:20){${part}season:$ns,seasonYear:$ny){${FL}}}}`,{s:a.s,y:a.y,ns:b.s,ny:b.y});
     if(my!==token) return;
-    const own=studio();
-    box.innerHTML=(own.length?`<h2>Ajouts de Kiroku</h2><div class="strip">${sagas(own).map(x=>card(x.m,x.n)).join("")}</div>`:"")+`<h2>Cette saison</h2><div class="strip">${sagas(r.now.media).map(x=>card(x.m,x.n)).join("")}</div><h2>Prochaine saison</h2><div class="strip">${sagas(r.next.media).map(x=>card(x.m,x.n)).join("")}</div>`;
-  }catch(e){ if(my===token) box.innerHTML=`<p class="msg">${esc(errText(e))}</p>`; }
+    box.innerHTML=`<h2>Cette saison</h2><div class="strip">${sagas(r.now.media).map(x=>card(x.m,x.n)).join("")}</div><h2>Prochaine saison</h2><div class="strip">${sagas(r.next.media).map(x=>card(x.m,x.n)).join("")}</div>`+ownHtml;
+  }catch(e){ if(my===token) box.innerHTML=`<p class="msg">${esc(errText(e))} <button data-retry>Réessayer</button></p>`+ownHtml; }
 }
 async function search(reset){
-  const my=++token, box=$("#res");
+  const my=++token, box=$("#res"); const rb=$("#recobox"); if(rb) rb.innerHTML="";
   if(reset){page=1;results=[];box.innerHTML=`<p class="msg">Chargement…</p>`}
   const vars={page}, decl=["$page:Int"], args=["type:ANIME","isAdult:false"];
   if(q){vars.q=q;decl.push("$q:String");args.push("search:$q")}
@@ -516,7 +560,7 @@ function showResults(){
   // pendant la recherche : liste compacte, visible au-dessus du clavier
   const items=sagas(results);
   $("#res").innerHTML=(items.length?items.map(x=>{const m=x.m;
-    return `<div class="line" data-open="${m.id}"><div class="cover${finished(m)?" fin":""}" ${cover(m)}></div><div class="txt"><b class="one">${esc(x.n>1&&((m.id<0&&cat[m.id]?.franchise)||sagaInfo[gidOf(m)]?.t)||title(m))}</b><small>${esc(info(m))}${x.n>1?" · "+x.n+" titres":""}</small></div></div>`}).join(""):`<p class="msg">Aucun résultat. Tu peux l'ajouter à la main.</p>`)+more_;
+    return `<div class="line" data-open="${m.id}"><div class="cover${finished(m)?" fin":""}" ${cover(m)}></div><div class="txt"><b class="one">${esc(x.n>1&&((m.id<0&&cat[m.id]?.franchise)||sagaInfo[gidOf(m)]?.t)||title(m))}</b><small>${esc(info(m))}${x.n>1?" · "+x.n+" titres":""}</small></div></div>`}).join(""):`<p class="msg">Aucun résultat.</p>`)+more_;
 }
 
 const ORDER=["cur","hold","plan","done","drop"];
@@ -582,28 +626,45 @@ async function calendar(my){
     :`<p class="msg">Aucune sortie annoncée sur cette période.</p>`)+(next?`<p class="msg">Liste partielle.</p>`:"");
 }
 
-function profile(){
+function profilePage(){
   const a=Object.values(list), count=k=>a.filter(e=>e.s===k).length;
   const films=a.filter(e=>e.m.format==="MOVIE"&&e.p>0).length;
   const eps=a.filter(e=>e.m.format!=="MOVIE").reduce((s,e)=>s+e.p,0);
   let min=a.reduce((s,e)=>s+e.p*(e.m.duration||24),0);
   const time=[[43200,"Mois"],[1440,"Jours"],[60,"Heures"],[1,"Minutes"]].map(([u,l])=>{const v=Math.floor(min/u);min%=u;return `<div><b>${v}</b><small>${l}</small></div>`}).join("");
   const notes=a.filter(e=>e.n), avg=notes.length?(notes.reduce((s,e)=>s+e.n,0)/notes.length).toFixed(1):"–";
-  $("#main").innerHTML=`<div class="center"><div class="avatar" ${bg(prof.photo)}>${prof.photo?"":esc((prof.name||"?")[0].toUpperCase())}</div><h2>${esc(prof.name||"Mon profil")}</h2><button data-pedit>Modifier le profil</button></div>
-  <div class="stats" style="grid-template-columns:repeat(3,1fr);margin-top:14px"><button class="stat" data-folist="followers"><b>${followers.length}</b>abonnés</button><button class="stat" data-folist="following"><b>${following.size}</b>abonnements</button><button class="stat" data-tab="msg"><b>✉</b>messages</button></div>
+  return `<div class="center"><div class="avatar" ${bg(prof.photo)}>${prof.photo?"":esc((prof.name||"?")[0].toUpperCase())}</div><h2>${esc(prof.name||"Mon profil")}</h2><button data-pedit>Modifier le profil</button></div>
+  <div class="stats" style="grid-template-columns:repeat(3,1fr);margin-top:14px"><button class="stat" data-meview="social"><b>${followers.length}</b>abonnés</button><button class="stat" data-meview="social"><b>${following.size}</b>abonnements</button><button class="stat" data-tab="msg"><b>✉</b>messages</button></div>
+  <div class="row"><button data-tab="saved">🔖 Bandes-annonces enregistrées (${reelSaved.length})</button></div>
   ${acct&&!prof.name?`<p class="msg">Choisis un pseudo (Modifier le profil) pour que les autres puissent te trouver.</p>`:""}${!acct&&fbCfg?`<p class="mut"><small>Crée un compte plus bas pour avoir des abonnés et des abonnements.</small></p>`:""}
-  ${favHtml()}
   <h2>Vue d'ensemble</h2><div class="stats">${[[a.length,"animes ajoutés"],[eps,"épisodes vus"],[films,"films vus"],[avg,"note moyenne /10"]].map(([v,l])=>`<div class="stat"><b>${v}</b>${l}</div>`).join("")}</div>
   <h2>Temps de visionnage</h2><div class="time">${time}</div>
   <h2>Répartition</h2><div class="split">${Object.keys(STAT).map(k=>`<i style="width:${a.length?count(k)/a.length*100:0}%;background:${COLORS[k]}"></i>`).join("")}</div>
   <div class="stats">${Object.entries(STAT).map(([k,l])=>`<div><span class="dot" style="background:${COLORS[k]}"></span>${l} : <b>${count(k)}</b></div>`).join("")}</div>
   ${installEvt?`<div class="row"><button class="on" data-install>Installer l'application</button></div>`:""}
   ${accountHtml()}
-  ${acct?`<h2>Communauté</h2><div class="searchbar" style="position:static;margin:0;padding:0;background:none;backdrop-filter:none"><input type="search" id="uq" placeholder="Pseudo exact d'une personne…" aria-label="Chercher une personne"><button data-usearch aria-label="Chercher"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></span></button></div><div id="ures"></div>`:""}
   <h2>Sauvegarde</h2><p class="mut">Exporte ta liste de temps en temps pour ne pas la perdre.</p>
   <div class="row"><button data-export>Exporter</button><button data-import>Importer</button></div>
   <input type="file" id="file" accept=".json,application/json" hidden>
   ${memOnly?`<p class="msg">Ce navigateur bloque l'enregistrement : exporte ta liste avant de fermer.</p>`:""}`;
+}
+
+let meView="profile";
+const userLine=(id,n)=>`<div class="line who" data-user="${esc(id)}"><div class="avatar">${esc((n||"?")[0].toUpperCase())}</div><div class="txt"><b>${esc(n||"Utilisateur")}</b></div></div>`;
+function favPage(){return favHtml()+`<p class="mut"><small>Astuce : sur la fiche d'un anime, touche « ☆ Top 10 » pour l'ajouter ici.</small></p>`}
+function socialPage(){
+  if(!fbErr&&!fbCfg) return `<h2>Social</h2><p class="mut">Chargement…</p>`;
+  if(fbErr==="off"||!fbCfg) return `<h2>Social</h2><p class="msg">Les fonctions sociales ne sont pas encore activées par le créateur.</p>`;
+  if(!acct) return `<h2>Social</h2><p class="msg">Crée un compte (page Profil) pour chercher des personnes, t'abonner et avoir des abonnés.</p><div class="row"><button class="on" data-meview="profile">Aller au profil</button></div>`;
+  return `<h2>Trouver quelqu'un</h2><div class="searchbar" style="position:static;margin:0;padding:0;background:none;backdrop-filter:none"><input type="search" id="uq" placeholder="Pseudo exact d'une personne…" aria-label="Chercher une personne"><button data-usearch aria-label="Chercher"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></span></button></div><div id="ures"></div>
+  ${!prof.name?`<p class="msg">Choisis un pseudo (Profil, Modifier le profil) pour que les autres puissent te trouver.</p>`:""}
+  <h2>Mes abonnements (${following.size})</h2>${[...following].map(([id,n])=>userLine(id,n)).join("")||`<p class="mut">Tu ne suis personne pour le moment.</p>`}
+  <h2>Mes abonnés (${followers.length})</h2>${followers.map(f=>userLine(f.from,f.fromName)).join("")||`<p class="mut">Pas encore d'abonné.</p>`}
+  <div class="row"><button data-tab="msg">✉ Mes messages</button></div>`;
+}
+function profile(){
+  const seg=`<div class="seg">${[["fav","Favoris"],["profile","Profil"],["social","Social"]].map(([k,l])=>`<button data-meview="${k}" class="${meView===k?"on":""}">${l}</button>`).join("")}</div>`;
+  $("#main").innerHTML=seg+(meView==="fav"?favPage():meView==="social"?socialPage():profilePage());
 }
 
 
@@ -619,10 +680,10 @@ async function openChars(id){
   };
   draw(true); $("#dlg").scrollTop=0;
   try{
-    while(more&&page<=8&&charsFor===id){
-      const r=await gql(`query($id:Int,$p:Int){Media(id:$id){characters(sort:[ROLE,RELEVANCE],perPage:25,page:$p){pageInfo{hasNextPage} edges{role node{id name{full} image{large}}}}}}`,{id,p:page});
-      const c=r.Media.characters; all=all.concat(c.edges.map(e=>({role:e.role,name:e.node.name.full||"?",img:e.node.image?.large||""}))); more=c.pageInfo.hasNextPage; page++;
-      const y=$("#dlg").scrollTop; draw(more&&page<=8); $("#dlg").scrollTop=y;
+    while(more&&page<=4&&charsFor===id){
+      const r=await gql(`query($id:Int,$p:Int){Media(id:$id){characters(sort:[ROLE,RELEVANCE],perPage:50,page:$p){pageInfo{hasNextPage} edges{role node{id name{full} image{large}}}}}}`,{id,p:page});
+      const c=r.Media?.characters; if(!c) throw new Error("Aucun personnage trouvé pour cet anime."); all=all.concat((c.edges||[]).filter(e=>e&&e.node).map(e=>({role:e.role||"BACKGROUND",name:e.node.name?.full||"?",img:e.node.image?.large||""}))); more=!!c.pageInfo?.hasNextPage; page++;
+      const y=$("#dlg").scrollTop; draw(more&&page<=4); $("#dlg").scrollTop=y;
     }
     draw(false);
   }catch(e){draw(false,errText(e))}
@@ -631,7 +692,8 @@ async function openChars(id){
 /* ---------- Top 10 de tous les temps ---------- */
 let fav=read("kiroku.top10",[]);
 const inTop=id=>fav.some(f=>f.id===id);
-const favSave=()=>{write("kiroku.top10",fav);queueProfile()};
+let favT=+read("kiroku.favT",0)||0;
+const favSave=()=>{favT=Date.now();write("kiroku.favT",favT);write("kiroku.top10",fav);queueProfile();queueSync()};
 function favToggle(m){
   if(inTop(m.id)) fav=fav.filter(f=>f.id!==m.id);
   else{if(fav.length>=10){toast("Ton top 10 est complet : retire-en un d'abord.");return}
@@ -737,7 +799,7 @@ async function refreshUpcoming(){
     for(const e of Object.values(list)) if(e.s==="plan"&&e.auto&&e.m.id>0&&e.m.status==="NOT_YET_RELEASED") cand.add(e.m.id);
     const ids=[...cand].slice(0,50); let ch=false;
     if(ids.length){
-      const r=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids,type:ANIME){${F}}}}`,{ids},true);
+      const r=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids,type:ANIME){${F}}}}`,{ids},true,true);
       for(const m of r.Page.media){
         const n=slim(m), e=list[m.id];
         for(const arr of Object.values(sagaItems)){const i=arr.findIndex(x=>x.id===m.id);if(i>=0)arr[i]=n}
@@ -750,6 +812,115 @@ async function refreshUpcoming(){
     }
     if(ch){save(); if(tab==="home"&&!$("#dlg").open) idle(()=>{if(tab==="home"&&!$("#dlg").open)home()})}
   }catch(e){}
+}
+
+
+/* ---------- Recommandations (choisies dans Kiroku Studio) ---------- */
+let reco=read("kiroku.reco",[]), recoT=0, recoTimer=0;
+async function loadReco(){
+  if(Date.now()-recoT<300000) return false; recoT=Date.now();
+  try{
+    const r=await fetch("reco.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok) return false;
+    const j=await r.json();
+    const items=(j.items||[]).filter(x=>Number.isInteger(x.id)&&x.title).slice(0,10).map(x=>({id:x.id,title:String(x.title).slice(0,80),img:okUrl(x.img)?x.img:"",text:String(x.text||"").slice(0,140)}));
+    if(JSON.stringify(items)===JSON.stringify(reco)) return false;
+    reco=items; write("kiroku.reco",reco); return true;
+  }catch(e){return false}
+}
+function drawReco(){
+  const box=$("#recobox"); if(!box) return;
+  const paint=()=>{
+    const bx=$("#recobox"); if(!bx) return;
+    if(!reco.length){bx.innerHTML="";clearInterval(recoTimer);return}
+    bx.innerHTML=`<div class="reco"><div class="rtrack">${reco.map(x=>{favPh({id:x.id,t:x.title,c:x.img});return `<button class="rslide" data-open="${x.id}" aria-label="${esc(x.title)}" ${bg(x.img)}><span class="rtxt"><small>Recommandé par Kiroku</small><b>${esc(x.title)}</b>${x.text?`<span>${esc(x.text)}</span>`:""}</span></button>`}).join("")}</div>${reco.length>1?`<div class="rdots">${reco.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</div>`:""}</div>`;
+    const tr=bx.querySelector(".rtrack");
+    tr.addEventListener("scroll",()=>{const i=Math.round(tr.scrollLeft/tr.clientWidth);bx.querySelectorAll(".rdots i").forEach((d,k)=>d.classList.toggle("on",k===i))},{passive:true});
+    clearInterval(recoTimer);
+    if(reco.length>1&&!matchMedia("(prefers-reduced-motion:reduce)").matches) recoTimer=setInterval(()=>{
+      const t=$("#recobox .rtrack"); if(!t||tab!=="explore"){clearInterval(recoTimer);return}
+      if($("#dlg").open||Date.now()-lastTap<5000) return;
+      const i=Math.round(t.scrollLeft/t.clientWidth); t.scrollTo({left:((i+1)%reco.length)*t.clientWidth,behavior:"smooth"});
+    },4500);
+  };
+  paint(); loadReco().then(ch=>{if(ch)paint()});
+}
+
+/* ---------- Bandes-annonces façon TikTok ---------- */
+let reelPool=[], reelShown=[], reelBusy=false, reelErr="", reelMuted=true, reelObs=null, reelIdx=0;
+let reelSaved=read("kiroku.reels",[]), reelT=+read("kiroku.reelT",0)||0, reelUsed=new Set(read("kiroku.reelseen",[]));
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rand(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const RF="id title{romaji english} coverImage{extraLarge large} bannerImage format status episodes seasonYear averageScore genres trailer{id site}";
+const ytOf=m=>/^[\w-]{11}$/.test(m.trailerVf||"")?{y:m.trailerVf,l:"VF"}:/^[\w-]{11}$/.test(m.trailerSub||"")?{y:m.trailerSub,l:"VOSTFR"}:(m.trailer?.site==="youtube"&&/^[\w-]{6,20}$/.test(m.trailer.id||""))?{y:m.trailer.id,l:"VO"}:null;
+const SV={sound:'<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg>',mute:'<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l4 6M21 9l-4 6"/></svg>',mark:'<svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg>'};
+async function reelFetch(){
+  if(reelBusy) return; reelBusy=true; reelErr="";
+  try{
+    for(let essai=0;essai<5&&reelPool.length<6;essai++){
+      if(essai===3&&!reelPool.length) reelUsed.clear();
+      const q=`media(type:ANIME,isAdult:false,sort:POPULARITY_DESC,format_in:[TV,MOVIE,ONA]){${RF}}`;
+      const r=await gql(`query($a:Int,$b:Int){a:Page(page:$a,perPage:30){${q}} b:Page(page:$b,perPage:30){${q}}}`,{a:rand(1,25),b:rand(26,50)},true);
+      let add=[...r.a.media,...r.b.media];
+      if(!reelShown.length&&!essai) add.push(...Object.values(cat).filter(m=>m.trailerVf||m.trailerSub));
+      const ids=new Set();
+      add=add.filter(m=>ytOf(m)&&!reelUsed.has(m.id)&&!ids.has(m.id)&&!["done","cur"].includes(list[m.id]?.s)&&(ids.add(m.id),true));
+      shuffle(add).forEach(m=>{reelUsed.add(m.id);reelPool.push(m)});
+    }
+    write("kiroku.reelseen",[...reelUsed].slice(-500));
+  }catch(e){reelErr=errText(e)}
+  reelBusy=false;
+}
+const ytCmd=(sec,func,args)=>{try{sec.querySelector("iframe")?.contentWindow.postMessage(JSON.stringify({event:"command",func,args:args||[]}),"*")}catch(e){}};
+const isSaved=id=>reelSaved.some(x=>x.id===id);
+function slideHtml(m,i){
+  const t=ytOf(m), sv=isSaved(m.id), g=(m.genres||[]).slice(0,3).map(x=>GENRES[x]||x).join(" · ");
+  return `<section class="reel" data-ri="${i}" data-y="${t.y}" data-id="${m.id}"><div class="rbg" style="background-image:url('https://i.ytimg.com/vi/${t.y}/hqdefault.jpg')"></div><div class="rplay"></div><div class="rtouch" data-rtap></div><div class="rshade"></div>
+  <div class="rinfo"><span class="rbadge">${t.l==="VF"?"VF":t.l==="VOSTFR"?"VOSTFR":"VO"}</span><b>${esc(title(m))}</b><small>${esc([info(m),m.averageScore?"★ "+(m.averageScore/10).toFixed(1):"",g].filter(Boolean).join(" · "))}</small><div class="row"><button class="on" data-rsheet="${m.id}">Voir la fiche</button><a class="chip" href="https://www.youtube.com/watch?v=${esc(t.y)}" target="_blank" rel="noopener">YouTube ↗</a></div></div>
+  <div class="rside"><button class="rb" data-rsound aria-label="Son">${reelMuted?SV.mute:SV.sound}</button><button class="rb save ${sv?"on":""}" data-rsave="${m.id}" aria-label="Enregistrer cette bande-annonce">${SV.mark}<small>${sv?"Enregistré":"Enregistrer"}</small></button></div></section>`;
+}
+function reelOn(sec){
+  const p=sec.querySelector(".rplay"); if(p.querySelector("iframe")) return;
+  reelIdx=+sec.dataset.ri; sec.classList.remove("paused");
+  const y=encodeURIComponent(sec.dataset.y);
+  p.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${y}?autoplay=1&mute=${reelMuted?1:0}&loop=1&playlist=${y}&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="Bande-annonce"></iframe>`;
+  if(reelIdx>=reelShown.length-3) reelMore();
+}
+const reelOff=sec=>{const p=sec.querySelector(".rplay");if(p)p.innerHTML="";sec.classList.remove("paused")};
+async function reelMore(){
+  if(reelBusy) return;
+  if(reelPool.length<4) await reelFetch();
+  const take=reelPool.splice(0,8), feed=$("#reels");
+  if(!take.length){ if(feed&&!reelShown.length) feed.innerHTML=`<div class="rload"><p>${esc(reelErr||"Aucune bande-annonce disponible pour le moment.")}<br><br><button class="on" data-rretry>Réessayer</button></p></div>`; return }
+  take.forEach(m=>{reelShown.push(m);seen[m.id]=seen[m.id]||m});
+  if(!feed||tab!=="reels") return;
+  feed.querySelector(".rload")?.remove();
+  take.forEach((m,k)=>{feed.insertAdjacentHTML("beforeend",slideHtml(m,reelShown.length-take.length+k));reelObs?.observe(feed.lastElementChild)});
+}
+function reelsTab(){
+  $("#main").innerHTML=`<div class="reels" id="reels"><div class="rload"><p>Chargement des bandes-annonces…</p></div></div>`;
+  const feed=$("#reels"), h=document.querySelector("header").getBoundingClientRect().bottom, n=$("#nav").getBoundingClientRect().top;
+  feed.style.top=h+"px"; feed.style.bottom=Math.max(0,innerHeight-n+6)+"px";
+  reelObs=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?reelOn(e.target):reelOff(e.target)),{root:feed,threshold:.65});
+  if(reelShown.length){
+    feed.innerHTML=reelShown.map(slideHtml).join(""); feed.querySelectorAll(".reel").forEach(x=>reelObs.observe(x));
+    feed.scrollTop=reelIdx*feed.clientHeight;
+  }else reelMore();
+}
+function reelSaveToggle(id){
+  const m=reelShown.find(x=>x.id===id)||seen[id]; const i=reelSaved.findIndex(x=>x.id===id);
+  if(i>=0) reelSaved.splice(i,1);
+  else{const t=m&&ytOf(m); if(!t) return; reelSaved.unshift({id,t:title(m),y:t.y,l:t.l,c:/^https:\/\//.test(img(m))?img(m):""}); toast("Enregistré dans ton profil.")}
+  reelT=Date.now(); write("kiroku.reels",reelSaved); write("kiroku.reelT",reelT); queueSync();
+  const sv=isSaved(id);
+  document.querySelectorAll(`[data-rsave="${id}"]`).forEach(b=>{b.classList.toggle("on",sv);const sm=b.querySelector("small");if(sm)sm.textContent=sv?"Enregistré":"Enregistrer"});
+}
+function savedTab(){
+  $("#main").innerHTML=`<div class="pagehead"><button data-tab="me" aria-label="Retour">←</button><h2>Bandes-annonces enregistrées (${reelSaved.length})</h2></div>`+
+  (reelSaved.length?`<div class="vgrid">${reelSaved.map(x=>`<button class="vcard" data-rplay="${x.id}"><div class="vt" style="background-image:url('https://i.ytimg.com/vi/${esc(x.y)}/hqdefault.jpg')"></div><b>${esc(x.t)}</b><small>${esc(x.l)}</small></button>`).join("")}</div>`:`<p class="msg">Aucune bande-annonce enregistrée. Ouvre l'onglet Trailers et touche « Enregistrer » sur celles qui te donnent envie.</p>`);
+}
+function playSaved(id){
+  const x=reelSaved.find(v=>v.id===id); if(!x) return; favPh({id:x.id,t:x.t,c:x.c});
+  showDialog(`<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(x.y)}?autoplay=1&playsinline=1&rel=0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Bande-annonce"></iframe></div><h3>${esc(x.t)} · ${esc(x.l)}</h3><div class="row"><button class="on" data-ropen="${x.id}">Voir la fiche</button><button data-runsave="${x.id}">Retirer</button></div>`);
 }
 
 /* ---------- Classement par année ---------- */
@@ -828,10 +999,14 @@ async function syncNow(){
       const d=snap.data(); let rl={},rt={};
       try{rl=JSON.parse(d.list||"{}");rt=JSON.parse(d.tomb||"{}")}catch(e){}
       mergeRemote(rl,rt); save();
+      try{
+        if((+d.reelT||0)>reelT){const rr=JSON.parse(d.reels||"[]");reelSaved=rr.filter(x=>x&&Number.isInteger(x.id)&&/^[\w-]{6,20}$/.test(x.y||"")).slice(0,200).map(x=>({id:x.id,t:String(x.t||"").slice(0,120),y:x.y,l:String(x.l||"VO").slice(0,8),c:/^https:\/\//.test(x.c||"")?x.c:""}));reelT=+d.reelT;write("kiroku.reels",reelSaved);write("kiroku.reelT",reelT)}
+        if((+d.favT||0)>favT){const ff=JSON.parse(d.fav||"[]");fav=ff.filter(x=>x&&Number.isInteger(x.id)&&x.t).slice(0,10).map(x=>({id:x.id,t:String(x.t).slice(0,120),c:/^https:\/\//.test(x.c||"")?x.c:""}));favT=+d.favT;write("kiroku.top10",fav);write("kiroku.favT",favT)}
+      }catch(e){}
     }
     const body=JSON.stringify(list,replacer);
     if(body.length>900000){const e=new Error("big");e.kiroku="Ta liste est trop volumineuse pour être synchronisée.";throw e}
-    await S.setDoc(ref,{list:body,tomb:JSON.stringify(tomb),updated:Date.now(),email:acct.email||""});
+    await S.setDoc(ref,{list:body,tomb:JSON.stringify(tomb),reels:JSON.stringify(reelSaved.slice(0,200)),reelT,fav:JSON.stringify(fav),favT,updated:Date.now(),email:acct.email||""});
     syncInfo={t:Date.now(),ok:true};
   }catch(e){syncInfo={t:Date.now(),ok:false,err:fbError(e)}}
   write("kiroku.syncinfo",syncInfo); syncing=false;
@@ -1113,7 +1288,7 @@ async function bulkSearch(btn){
   const ok=found.filter(f=>f.m), ko=found.filter(f=>!f.m);
   out.innerHTML=`<p class="mut">${ok.length} trouvé(s). Décoche les mauvaises correspondances.</p>`+
     found.map((f,i)=>f.m?`<label class="line"><input type="checkbox" data-pick="${i}" checked><div class="cover" ${cover(f.m)}></div><div><b>${esc(title(f.m))}</b><br><small>pour « ${esc(f.q)} »${list[f.m.id]?" · déjà dans ta liste, sera mis à jour":""}</small></div></label>`:"").join("")+
-    (ko.length?`<p class="msg">Introuvables (à ajouter à la main) : ${ko.map(f=>esc(f.q)).join(", ")}</p>`:"")+
+    (ko.length?`<p class="msg">Introuvables (demande au créateur de les ajouter) : ${ko.map(f=>esc(f.q)).join(", ")}</p>`:"")+
     (ok.length?`<button class="on" data-badd>Ajouter la sélection</button>`:"");
 }
 function bulkAdd(){
@@ -1125,10 +1300,11 @@ function bulkAdd(){
   $("#bres").innerHTML=`<p class="msg">${n} anime(s) ajouté(s).</p>`; $("#bulk").value="";
 }
 
-const ICONS={rank:"M8 4h8v5a4 4 0 01-8 0zM8 6H4v1a3 3 0 003 3M16 6h4v1a3 3 0 01-3 3M12 13v4M8 20h8M10 17h4",home:"M4 11l8-7 8 7v9h-5v-6H9v6H4z",explore:"M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5",list:"M6 4h12v17l-6-4-6 4z",cal:"M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",me:"M12 4a4 4 0 100 8 4 4 0 000-8zM5 21c0-4 3-6 7-6s7 2 7 6"};
+const ICONS={reels:"M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zM10 9l5 3-5 3z",rank:"M8 4h8v5a4 4 0 01-8 0zM8 6H4v1a3 3 0 003 3M16 6h4v1a3 3 0 01-3 3M12 13v4M8 20h8M10 17h4",home:"M4 11l8-7 8 7v9h-5v-6H9v6H4z",explore:"M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5",list:"M6 4h12v17l-6-4-6 4z",cal:"M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",me:"M12 4a4 4 0 100 8 4 4 0 000-8zM5 21c0-4 3-6 7-6s7 2 7 6"};
 async function render(){
   const my=++token;
-  $("#nav").innerHTML=[["home","Accueil"],["explore","Explorer"],["list","Biblio."],["cal","Agenda"],["rank","Classement"],["me","Profil"]].map(([k,l])=>`<button data-tab="${k}" class="${tab===k?"on":""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>${l}</button>`).join("");
+  if(tab!=="reels"&&reelObs){reelObs.disconnect();reelObs=null}
+  $("#nav").innerHTML=[["home","Accueil"],["explore","Explorer"],["reels","Trailers"],["list","Biblio."],["cal","Agenda"],["rank","Classement"],["me","Profil"]].map(([k,l])=>`<button data-tab="${k}" class="${tab===k?"on":""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>${l}</button>`).join("");
   try{
     if(tab==="home") home();
     else if(tab==="explore") explore();
@@ -1137,6 +1313,8 @@ async function render(){
     else if(tab==="rank") rankTab();
     else if(tab==="msg") msgTab();
     else if(tab==="notif") notifTab();
+    else if(tab==="reels") reelsTab();
+    else if(tab==="saved") savedTab();
     else if(tab==="news") newsTab();
     else profile();
   }catch(e){ if(my===token) $("#main").insertAdjacentHTML("beforeend",`<p class="msg">${esc(errText(e))} <button data-retry>Réessayer</button></p>`); }
@@ -1224,11 +1402,11 @@ function drawSheet(){
 /* ---------- Événements ---------- */
 function keepScroll(fn){const y=$("#dlg").scrollTop;fn();$("#dlg").scrollTop=y}
 document.addEventListener("click",ev=>{
-  const t=ev.target.closest("[data-inc],[data-open],[data-tab],[data-filter],[data-format],[data-more],[data-retry],[data-close],[data-ep],[data-showmore],[data-franchise],[data-export],[data-import],[data-sect],[data-agenda],[data-manual],[data-medit],[data-msave],[data-bulk],[data-bsearch],[data-badd],[data-install],[data-studio],[data-smore],[data-pedit],[data-psave],[data-color],[data-trailer],[data-ftog],[data-ryear],[data-rup],[data-rdown],[data-rnote],[data-sheetretry],[data-retrysyn],[data-chars],[data-charsback],[data-topfav],[data-fup],[data-fdown],[data-fdel],[data-favadd],[data-favpick],[data-nf],[data-ndel],[data-nclear],[data-news],[data-follow],[data-usearch],[data-user],[data-folist],[data-acc],[data-chat],[data-chatback],[data-send],[data-annsend],[data-anndel]");
+  const t=ev.target.closest("[data-inc],[data-open],[data-tab],[data-filter],[data-format],[data-more],[data-retry],[data-close],[data-ep],[data-showmore],[data-franchise],[data-export],[data-import],[data-sect],[data-agenda],[data-manual],[data-medit],[data-msave],[data-bulk],[data-bsearch],[data-badd],[data-install],[data-studio],[data-smore],[data-pedit],[data-psave],[data-color],[data-trailer],[data-ftog],[data-ryear],[data-rup],[data-rdown],[data-rnote],[data-sheetretry],[data-meview],[data-rsound],[data-rsave],[data-rtap],[data-rsheet],[data-rretry],[data-rplay],[data-runsave],[data-ropen],[data-retrysyn],[data-chars],[data-charsback],[data-topfav],[data-fup],[data-fdown],[data-fdel],[data-favadd],[data-favpick],[data-nf],[data-ndel],[data-nclear],[data-news],[data-follow],[data-usearch],[data-user],[data-folist],[data-acc],[data-chat],[data-chatback],[data-send],[data-annsend],[data-anndel]");
   if(!t) return; const d=t.dataset;
   if("inc" in d){const e=list[d.inc];setProgress(e.m,e.p+1);render()}
   else if("open" in d) openSheet(+d.open);
-  else if("tab" in d){tab=d.tab;render();scrollTo(0,0);updateMsgBtn();const mn=$("#main");mn.classList.add("enter");setTimeout(()=>mn.classList.remove("enter"),420)}
+  else if("tab" in d){if(d.tab==="me"&&tab!=="me")meView="profile";tab=d.tab;render();scrollTo(0,0);updateMsgBtn();const mn=$("#main");mn.classList.add("enter");setTimeout(()=>mn.classList.remove("enter"),420)}
   else if("filter" in d){filter=d.filter;myList()}
   else if("format" in d){format=d.format;explore()}
   else if("sect" in d){sect=sect===d.sect?"":d.sect;explore()}
@@ -1255,6 +1433,15 @@ document.addEventListener("click",ev=>{
   else if("rdown" in d) rankMove(+d.rdown,1);
   else if("rnote" in d){rank[rankYear]=rankIds(rankYear).sort((a,b)=>(list[b].n||0)-(list[a].n||0));write("kiroku.rank",rank);rankTab()}
   else if("sheetretry" in d) openSheet(current.id);
+  else if("meview" in d){meView=d.meview;profile();scrollTo(0,0)}
+  else if("rsound" in d){reelMuted=!reelMuted;document.querySelectorAll("[data-rsound]").forEach(b=>b.innerHTML=reelMuted?SV.mute:SV.sound);const a=document.querySelector(".reel .rplay iframe")?.closest(".reel");if(a)ytCmd(a,reelMuted?"mute":"unMute")}
+  else if("rsave" in d) reelSaveToggle(+d.rsave);
+  else if("rtap" in d){const sec=t.closest(".reel");const p=sec.classList.toggle("paused");ytCmd(sec,p?"pauseVideo":"playVideo")}
+  else if("rsheet" in d){const m=reelShown.find(x=>x.id===+d.rsheet);if(m)seen[m.id]=seen[m.id]||m;openSheet(+d.rsheet)}
+  else if("rretry" in d){reelErr="";reelsTab()}
+  else if("rplay" in d) playSaved(+d.rplay);
+  else if("runsave" in d){reelSaveToggle(+d.runsave);$("#dlg").close();if(tab==="saved")savedTab()}
+  else if("ropen" in d) openSheet(+d.ropen);
   else if("retrysyn" in d){delete synFr[current.id];translateSynopsis(current);keepScroll(drawSheet)}
   else if("chars" in d) openChars(current.id);
   else if("charsback" in d){charsFor=0;openSheet(current.id)}

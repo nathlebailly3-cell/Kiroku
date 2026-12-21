@@ -42,6 +42,7 @@ async function gh(accept,opts={},path="catalogue.json"){
 }
 async function connect(){
   say("Connexion…");
+  stuLoad();
   const meta=await(await gh("application/vnd.github.object+json")).json();
   const data=await(await gh("application/vnd.github.raw+json")).json();
   const d=read(DRAFT);
@@ -178,6 +179,72 @@ function newsFeeds(){
   newsData.feeds=urls.slice(0,5).map(u=>({name:"Actualités",url:u})); newsPush("Flux d'actualités");
 }
 
+// ---- petits fichiers JSON du dépôt (reco.json, studios.json)
+async function jget(path){
+  try{
+    const meta=await(await gh("application/vnd.github.object+json",{},path)).json();
+    const data=await(await gh("application/vnd.github.raw+json",{},path)).json();
+    return {data,sha:meta.sha};
+  }catch(e){if(e.status===404) return {data:null,sha:null}; throw e}
+}
+async function jput(path,data,sha,msg){
+  const r=await(await gh("application/vnd.github+json",{method:"PUT",body:JSON.stringify({message:msg,content:b64(JSON.stringify(data)),...(sha?{sha}:{})})},path)).json();
+  return r.content.sha;
+}
+const errMsg=e=>e instanceof TypeError?"pas de connexion.":e.message;
+
+// ---- Répertoire des studios
+let stu={names:[],sha:null,loaded:false};
+const stuHas=n=>stu.names.some(x=>x.toLowerCase()===String(n).toLowerCase());
+async function stuLoad(){try{const {data,sha}=await jget("studios.json");stu={names:(data?.names||[]).filter(x=>typeof x==="string"&&x).slice(0,500),sha,loaded:true}}catch(e){stu.loaded=false}}
+async function stuSave(msg){stu.names.sort((x,y)=>x.localeCompare(y,"fr"));stu.sha=await jput("studios.json",{names:stu.names},stu.sha,msg)}
+async function stuForm(){
+  if(!stu.loaded){say("Chargement…");await stuLoad();say(stu.loaded?"":"Impossible de lire le répertoire.")}
+  $("#main").innerHTML=`<h2>Répertoire des studios</h2><p><small>Ces noms te sont proposés quand tu crées ou corriges un anime.</small></p>
+  <input id="stuname" placeholder="Nom du studio (ex : MAPPA)" maxlength="60"><button class="on" data-stuadd>Ajouter</button><button data-stuimport>Reprendre ceux de mes fiches</button>
+  <h2>Mes studios (${stu.names.length})</h2>${stu.names.map((n,i)=>`<div class="line"><b>${esc(n)}</b><button data-sturen="${i}">Renommer</button><button data-studel="${i}">Supprimer</button></div>`).join("")||"<p>Aucun studio pour le moment.</p>"}
+  <button data-back>Retour</button>`;
+}
+async function stuDo(fn,msg){
+  if(busy) return; busy=true; say("Enregistrement…");
+  try{await fn();await stuSave(msg);say("Enregistré ✓")}catch(e){say("Non enregistré : "+errMsg(e));await stuLoad()}
+  busy=false; stuForm();
+}
+
+// ---- Recommandations (carrousel de l'onglet Explorer)
+let rc={items:[],sha:null}, rhits=[];
+async function recoLoad(){
+  say("Chargement…");
+  try{const {data,sha}=await jget("reco.json");rc={items:(data?.items||[]).slice(0,10),sha};say("");recoForm()}catch(e){say(errMsg(e))}
+}
+function recoForm(){
+  $("#main").innerHTML=`<h2>Recommandations</h2><p><small>Elles défilent en haut de l'onglet Explorer (10 maximum).</small></p>
+  ${rc.items.map((x,i)=>`<div class="line">${x.img?`<img src="${esc(x.img)}" alt="">`:""}<div style="flex:1;min-width:0"><b>${esc(x.title)}</b><input data-rctext="${i}" value="${esc(x.text||"")}" placeholder="Petit texte (facultatif)" maxlength="140"></div><div><button data-rcup="${i}">▲</button><button data-rcdown="${i}">▼</button><button data-rcdel="${i}">✕</button></div></div>`).join("")||"<p>Aucune recommandation pour le moment.</p>"}
+  <button class="on" data-rcpub>Publier les recommandations</button>
+  <h2>Ajouter un anime</h2><input id="rq" placeholder="Titre d'un anime"><button data-rcgo>Chercher sur AniList</button><div id="rhits"></div>
+  <h3>Mes fiches</h3>${animes.filter(a=>a.id<0).map(a=>`<div class="line"><div><b>${esc(a.title)}</b></div><button data-rcmine="${a.id}">Ajouter</button></div>`).join("")||"<p><small>Tu n'as pas encore créé de fiche.</small></p>"}
+  <button data-back>Retour</button>`;
+}
+async function rcSearch(){
+  const q=$("#rq").value.trim(); if(!q) return; say("Recherche…");
+  try{
+    const r=await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:`query($q:String){Page(perPage:12){media(search:$q,type:ANIME,isAdult:false){id title{romaji english} format seasonYear bannerImage coverImage{extraLarge large}}}}`,variables:{q}})});
+    if(!r.ok) throw 0;
+    rhits=(await r.json()).data.Page.media; say("");
+    $("#rhits").innerHTML=rhits.map((m,i)=>`<div class="line"><img src="${esc(m.coverImage.large)}" alt=""><div><b>${esc(m.title.english||m.title.romaji)}</b><br><small>${esc([FMT[m.format],m.seasonYear].filter(Boolean).join(" · "))}</small></div><button data-rcadd="${i}">Ajouter</button></div>`).join("")||"Aucun résultat.";
+  }catch(e){say("Recherche impossible pour le moment.")}
+}
+function rcAdd(item){
+  if(rc.items.length>=10){say("10 recommandations maximum : retire-en une d'abord.");return}
+  if(rc.items.some(x=>x.id===item.id)){say("Déjà dans la liste.");return}
+  rc.items.push(item); recoForm(); say("Ajouté. Pense à publier.");
+}
+async function rcPublish(){
+  if(busy) return; busy=true; say("Publication…");
+  try{rc.sha=await jput("reco.json",{items:rc.items},rc.sha,"Recommandations");say("Publié ✓ Visible dans l'appli d'ici quelques minutes.")}catch(e){say("Non publié : "+errMsg(e))}
+  busy=false;
+}
+
 function login(){
   const onPages=location.hostname.endsWith(".github.io");
   const owner=cfg?.owner||(onPages?location.hostname.split(".")[0]:""), repo=cfg?.repo||(onPages?location.pathname.split("/")[1]:"")||"";
@@ -188,7 +255,7 @@ function login(){
   <p><small>La clé reste sur cet appareil. Ne la partage jamais.</small></p><button class="on" data-login>Se connecter</button>`;
 }
 function home(){
-  $("#main").innerHTML=`<button class="on" data-new>＋ Créer un anime</button><button data-ani>Corriger un anime existant</button><button data-fbcfg>Comptes et messages</button><button data-newsm>Actualités</button>
+  $("#main").innerHTML=`<button class="on" data-new>＋ Créer un anime</button><button data-ani>Corriger un anime existant</button><button data-reco>Recommandations</button><button data-stu>Répertoire des studios</button><button data-fbcfg>Comptes et messages</button><button data-newsm>Actualités</button>
   ${dirty?`<button class="on" data-publish>Publier maintenant</button><button data-drop>Abandonner mes changements</button>`:""}
   <h2>Mes fiches (${animes.length})</h2><input id="find" placeholder="Rechercher…"><div id="rows"></div><p><button data-logout>Se déconnecter</button></p>`;
   rows("");
@@ -203,7 +270,7 @@ function form(a,original){
   $("#main").innerHTML=`<h2>${a.id>0?"Corriger":"Fiche"}</h2>
   <label for="title">Titre</label><input id="title" value="${v("title")}">
   <label for="franchise">Nom de la saga (le même pour toutes ses saisons et ses films)</label><input id="franchise" value="${v("franchise")}">
-  <label for="studio">Studio d'animation</label><input id="studio" value="${v("studio")}">
+  <label for="studio">Studio d'animation (choisis dans ton répertoire ou écris-en un nouveau)</label><input id="studio" list="studlist" autocomplete="off" value="${v("studio")}"><datalist id="studlist">${stu.names.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
   <label for="format">Type</label><select id="format">${Object.entries(FMT).map(([k,l])=>`<option value="${k}" ${(a.format||base.format)===k?"selected":""}>${l}</option>`).join("")}</select>
   <label for="episodes">Nombre d'épisodes</label><input id="episodes" type="number" min="1" value="${v("episodes")}">
   <label for="duration">Durée (minutes)</label><input id="duration" type="number" min="1" value="${v("duration")}">
@@ -215,7 +282,7 @@ function form(a,original){
   <button class="on" data-save>Enregistrer et publier</button><button data-back>Annuler</button>`;
   scrollTo(0,0);
 }
-function submit(){
+async function submit(){
   const a={id:edit.id};
   for(const k of ["title","franchise","studio","format","episodes","duration","year","synopsis"]){
     let v=$("#"+k).value.trim(); if(["episodes","duration","year"].includes(k)) v=Math.floor(+v)||"";
@@ -227,6 +294,7 @@ function submit(){
   if(a.id<0&&!a.title){say("Il faut un titre.");return}
   if(a.id>0){a.label=$("#title").value.trim()||base.title}
   const i=animes.findIndex(x=>x.id===a.id); i<0?animes.push(a):animes[i]=a;
+  if(a.studio&&stu.loaded&&!stuHas(a.studio)){stu.names.push(a.studio);try{say("Ajout au répertoire…");await stuSave("Ajout d'un studio")}catch(e){}}
   publish();
 }
 function search(){
@@ -259,6 +327,25 @@ document.addEventListener("click",async ev=>{
     form(animes.find(x=>x.id===m.id)||{id:m.id},o);
   }
   else if("fbcfg" in d) fbForm();
+  else if("reco" in d) recoLoad();
+  else if("rcup" in d){const i=+d.rcup;if(i>0){[rc.items[i-1],rc.items[i]]=[rc.items[i],rc.items[i-1]];recoForm()}}
+  else if("rcdown" in d){const i=+d.rcdown;if(i<rc.items.length-1){[rc.items[i+1],rc.items[i]]=[rc.items[i],rc.items[i+1]];recoForm()}}
+  else if("rcdel" in d){rc.items.splice(+d.rcdel,1);recoForm()}
+  else if("rcgo" in d) rcSearch();
+  else if("rcadd" in d){const m=rhits[+d.rcadd];rcAdd({id:m.id,title:m.title.english||m.title.romaji,img:m.bannerImage||m.coverImage.extraLarge||m.coverImage.large||"",text:""})}
+  else if("rcmine" in d){const f=animes.find(x=>x.id===+d.rcmine);if(f)rcAdd({id:f.id,title:f.title,img:f.cover||"",text:""})}
+  else if("rcpub" in d) rcPublish();
+  else if("stu" in d) stuForm();
+  else if("stuadd" in d){const n=$("#stuname").value.trim();if(!n){say("Écris un nom.");return}if(stuHas(n)){say("Déjà dans le répertoire.");return}stuDo(()=>{stu.names.push(n)},"Ajout d'un studio")}
+  else if("studel" in d){const n=stu.names[+d.studel];if(n&&confirm("Retirer « "+n+" » du répertoire ? Tes fiches gardent leur nom de studio."))stuDo(()=>{stu.names.splice(+d.studel,1)},"Retrait d'un studio")}
+  else if("sturen" in d){
+    const old=stu.names[+d.sturen], nn=(prompt("Nouveau nom du studio",old)||"").trim(); if(!nn||nn===old) return;
+    const used=animes.filter(x=>x.studio===old);
+    stuDo(()=>{stu.names[+d.sturen]=nn},"Renommage d'un studio").then(async()=>{
+      if(used.length&&confirm("Mettre aussi à jour "+used.length+" fiche(s) qui utilisent « "+old+" » ?")){used.forEach(x=>x.studio=nn);await publish()}
+    });
+  }
+  else if("stuimport" in d){const add=[...new Set(animes.map(x=>x.studio).filter(Boolean))].filter(n=>!stuHas(n));if(!add.length){say("Rien de nouveau à reprendre.");return}stuDo(()=>{stu.names.push(...add)},"Import des studios")}
   else if("newsm" in d) newsLoad();
   else if("nadd" in d) newsAdd();
   else if("nfeeds" in d) newsFeeds();
@@ -271,7 +358,7 @@ document.addEventListener("click",async ev=>{
   else if("drop" in d){if(confirm("Abandonner les changements non publiés ?")){dirty=false;keep();connect().catch(e=>say(e.message))}}
   else if("logout" in d){localStorage.removeItem(CFG);cfg=null;say("");login()}
 });
-document.addEventListener("input",ev=>{if(ev.target.id==="find")rows(ev.target.value)});
+document.addEventListener("input",ev=>{if(ev.target.id==="find")rows(ev.target.value);if(ev.target.dataset.rctext!==undefined&&rc.items[+ev.target.dataset.rctext])rc.items[+ev.target.dataset.rctext].text=ev.target.value.slice(0,140)});
 document.addEventListener("change",ev=>{
   if(ev.target.id==="npic"&&ev.target.files[0]){
     const im=new Image(), u=URL.createObjectURL(ev.target.files[0]);
