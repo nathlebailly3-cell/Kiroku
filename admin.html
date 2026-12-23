@@ -16,6 +16,7 @@ button{cursor:pointer;margin:8px 8px 0 0}button.on{background:#4fd1b5;border-col
 .line{display:flex;gap:10px;align-items:center;background:#1a2128;border-radius:12px;padding:10px;margin-top:8px}.line div{flex:1;min-width:0}.line button{margin:0}
 img{width:44px;height:66px;object-fit:cover;border-radius:6px}small{color:#93a1ad}
 #state{position:sticky;top:0;background:#101418;padding:6px 0;color:#ffb547}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.thumbs button{padding:0;width:46%;border:2px solid #2b343e;border-radius:10px;overflow:hidden;background:none}.thumbs img{width:100%;display:block}.panel{border:1px solid #2b343e;border-radius:12px;padding:10px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -76,12 +77,24 @@ service cloud.firestore {
     match /users/{uid} {
       allow read, write: if signedIn() && request.auth.uid == uid;
     }
-    match /chats/{uid} {
-      allow read, write: if signedIn() && (request.auth.uid == uid || isAdmin());
+    function friendsOf(pid) {
+      return exists(/databases/$(database)/documents/follows/$(pid.split('_')[0] + '_' + pid.split('_')[1]))
+          && exists(/databases/$(database)/documents/follows/$(pid.split('_')[1] + '_' + pid.split('_')[0]));
+    }
+    match /dms/{pid} {
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+      allow create, update: if signedIn() && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && pid.split('_').size() == 2
+        && request.resource.data.members.hasAll(pid.split('_'))
+        && friendsOf(pid);
+      allow delete: if signedIn() && request.auth.uid in resource.data.members;
       match /messages/{mid} {
-        allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-        allow create: if okText() && ((request.auth.uid == uid && request.resource.data.from == 'user') || (isAdmin() && request.resource.data.from == 'admin'));
-        allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
+        allow read: if signedIn() && request.auth.uid in get(/databases/$(database)/documents/dms/$(pid)).data.members;
+        allow create: if okText() && request.resource.data.from == request.auth.uid
+          && request.auth.uid in get(/databases/$(database)/documents/dms/$(pid)).data.members
+          && friendsOf(pid);
+        allow delete: if signedIn() && resource.data.from == request.auth.uid;
       }
     }
     match /profiles/{uid} {
@@ -112,7 +125,7 @@ async function fbForm(){
   $("#main").innerHTML=`<h2>Comptes et messages</h2><p><small>État : ${fbCur.projectId?"activé (projet "+esc(fbCur.projectId)+")":"pas encore activé"}</small></p>
   <label for="fbconf">Configuration Firebase (colle le bloc « firebaseConfig »)</label><textarea id="fbconf" rows="7" autocapitalize="none" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };'>${esc(shown)}</textarea>
   <label for="fbuid">Identifiant (UID) de ton compte créateur</label><input id="fbuid" value="${esc(fbCur.adminUid||"")}" autocapitalize="none" placeholder="Visible dans l'appli Kiroku, Profil, Compte">
-  <label for="fbname">Nom affiché pour tes messages</label><input id="fbname" value="${esc(fbCur.adminName||"Le créateur")}">
+  <label for="fbname">Nom affiché pour tes annonces</label><input id="fbname" value="${esc(fbCur.adminName||"Le créateur")}">
   <button class="on" data-fbsave>Enregistrer et publier</button><button data-fbrules>Copier les règles Firestore</button><button data-back>Retour</button>
   <p><small>Colle seulement la configuration web de Firebase. Jamais de clé privée ni de compte de service.</small></p>
   <textarea id="fbrulesout" rows="8" readonly hidden></textarea>`;
@@ -212,18 +225,43 @@ async function stuDo(fn,msg){
 }
 
 // ---- Recommandations (carrousel de l'onglet Explorer)
-let rc={items:[],sha:null}, rhits=[];
+let rc={items:[],sha:null}, rhits=[], rcPick=-1, rcOpts=[];
 async function recoLoad(){
   say("Chargement…");
   try{const {data,sha}=await jget("reco.json");rc={items:(data?.items||[]).slice(0,10),sha};say("");recoForm()}catch(e){say(errMsg(e))}
 }
 function recoForm(){
   $("#main").innerHTML=`<h2>Recommandations</h2><p><small>Elles défilent en haut de l'onglet Explorer (10 maximum).</small></p>
-  ${rc.items.map((x,i)=>`<div class="line">${x.img?`<img src="${esc(x.img)}" alt="">`:""}<div style="flex:1;min-width:0"><b>${esc(x.title)}</b><input data-rctext="${i}" value="${esc(x.text||"")}" placeholder="Petit texte (facultatif)" maxlength="140"></div><div><button data-rcup="${i}">▲</button><button data-rcdown="${i}">▼</button><button data-rcdel="${i}">✕</button></div></div>`).join("")||"<p>Aucune recommandation pour le moment.</p>"}
+  ${rc.items.map((x,i)=>`<div class="line">${x.img?`<img src="${esc(x.img)}" alt="">`:""}<div style="flex:1;min-width:0"><b>${esc(x.title)}</b><input data-rctext="${i}" value="${esc(x.text||"")}" placeholder="Petit texte (facultatif)" maxlength="140"><button data-rcimg="${i}">${rcPick===i?"Fermer":"Changer l'image de fond"}</button>
+    ${rcPick===i?`<div class="panel"><small>Choisis l'image de fond de cette recommandation :</small>
+      ${rcOpts.length?`<div class="thumbs">${rcOpts.map((u,k)=>`<button data-rcsrc="${i}:${k}"><img src="${esc(u)}" alt="Image ${k+1}"></button>`).join("")}</div>`:"<p><small>Aucune image AniList trouvée.</small></p>"}
+      <label>Depuis ton téléphone</label><input type="file" accept="image/*" data-rcfile="${i}">
+      <label>Ou un lien d'image (https://…)</label><input data-rclink="${i}" autocapitalize="none" placeholder="https://…"><button data-rclinkok="${i}">Utiliser ce lien</button></div>`:""}</div><div><button data-rcup="${i}">▲</button><button data-rcdown="${i}">▼</button><button data-rcdel="${i}">✕</button></div></div>`).join("")||"<p>Aucune recommandation pour le moment.</p>"}
   <button class="on" data-rcpub>Publier les recommandations</button>
   <h2>Ajouter un anime</h2><input id="rq" placeholder="Titre d'un anime"><button data-rcgo>Chercher sur AniList</button><div id="rhits"></div>
   <h3>Mes fiches</h3>${animes.filter(a=>a.id<0).map(a=>`<div class="line"><div><b>${esc(a.title)}</b></div><button data-rcmine="${a.id}">Ajouter</button></div>`).join("")||"<p><small>Tu n'as pas encore créé de fiche.</small></p>"}
   <button data-back>Retour</button>`;
+}
+async function rcOpen(i){
+  if(rcPick===i){rcPick=-1;recoForm();return}
+  rcPick=i; rcOpts=[]; recoForm();
+  const it=rc.items[i]; if(!it||!(it.id>0)) return;
+  try{
+    const r=await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:`query($id:Int){Media(id:$id){bannerImage coverImage{extraLarge large}}}`,variables:{id:it.id}})});
+    const m=(await r.json()).data.Media; rcOpts=[m.bannerImage,m.coverImage.extraLarge||m.coverImage.large].filter(Boolean);
+  }catch(e){}
+  if(rcPick===i) recoForm();
+}
+const shrinkJpeg=(file,maxW)=>new Promise((ok,ko)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,maxW/im.width),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.85).split(",")[1])};im.onerror=()=>ko(new Error("Image illisible."));im.src=u});
+async function rcUpload(i,file){
+  if(!file||busy) return; busy=true; say("Envoi de l'image…");
+  try{
+    const content=await shrinkJpeg(file,1280), name="img/reco-"+Date.now()+".jpg";
+    await gh("application/vnd.github+json",{method:"PUT",body:JSON.stringify({message:"Image de recommandation",content})},name);
+    rc.items[i].img=`https://${cfg.owner.toLowerCase()}.github.io/${cfg.repo}/${name}`; rcPick=-1;
+    say("Image envoyée ✓ Elle apparaît dans l'appli 1 à 2 minutes après la publication."); recoForm();
+  }catch(e){say("Envoi impossible : "+errMsg(e))}
+  busy=false;
 }
 async function rcSearch(){
   const q=$("#rq").value.trim(); if(!q) return; say("Recherche…");
@@ -335,6 +373,9 @@ document.addEventListener("click",async ev=>{
   else if("rcadd" in d){const m=rhits[+d.rcadd];rcAdd({id:m.id,title:m.title.english||m.title.romaji,img:m.bannerImage||m.coverImage.extraLarge||m.coverImage.large||"",text:""})}
   else if("rcmine" in d){const f=animes.find(x=>x.id===+d.rcmine);if(f)rcAdd({id:f.id,title:f.title,img:f.cover||"",text:""})}
   else if("rcpub" in d) rcPublish();
+  else if("rcimg" in d) rcOpen(+d.rcimg);
+  else if("rcsrc" in d){const [i,k]=d.rcsrc.split(":").map(Number);if(rc.items[i]&&rcOpts[k]){rc.items[i].img=rcOpts[k];rcPick=-1;recoForm();say("Image choisie. Pense à publier.")}}
+  else if("rclinkok" in d){const u=($('[data-rclink="'+d.rclinkok+'"]').value||"").trim();if(!/^https:\/\/[^\s'"()\\]+$/.test(u)){say("Le lien doit commencer par https://");return}rc.items[+d.rclinkok].img=u;rcPick=-1;recoForm();say("Image choisie. Pense à publier.")}
   else if("stu" in d) stuForm();
   else if("stuadd" in d){const n=$("#stuname").value.trim();if(!n){say("Écris un nom.");return}if(stuHas(n)){say("Déjà dans le répertoire.");return}stuDo(()=>{stu.names.push(n)},"Ajout d'un studio")}
   else if("studel" in d){const n=stu.names[+d.studel];if(n&&confirm("Retirer « "+n+" » du répertoire ? Tes fiches gardent leur nom de studio."))stuDo(()=>{stu.names.splice(+d.studel,1)},"Retrait d'un studio")}
@@ -360,6 +401,7 @@ document.addEventListener("click",async ev=>{
 });
 document.addEventListener("input",ev=>{if(ev.target.id==="find")rows(ev.target.value);if(ev.target.dataset.rctext!==undefined&&rc.items[+ev.target.dataset.rctext])rc.items[+ev.target.dataset.rctext].text=ev.target.value.slice(0,140)});
 document.addEventListener("change",ev=>{
+  if(ev.target.dataset.rcfile!==undefined){rcUpload(+ev.target.dataset.rcfile,ev.target.files[0]);return}
   if(ev.target.id==="npic"&&ev.target.files[0]){
     const im=new Image(), u=URL.createObjectURL(ev.target.files[0]);
     im.onload=()=>{const c=document.createElement("canvas");c.width=480;c.height=270;const k=Math.max(480/im.width,270/im.height);c.getContext("2d").drawImage(im,(480-im.width*k)/2,(270-im.height*k)/2,im.width*k,im.height*k);newsImg=c.toDataURL("image/jpeg",.8);URL.revokeObjectURL(u);say("Image prête.")};im.src=u;return}

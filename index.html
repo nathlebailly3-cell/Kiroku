@@ -257,7 +257,7 @@ async function loadCat(){
     cat=next;
     for(const e of Object.values(list)) if(cat[e.m.id]) e.m=slim({...e.m,...cat[e.m.id]});
     for(const id in cat) if(+id<0) seen[id]=cat[id];
-    save(); return true;
+    save(); setTimeout(checkAdds,0); return true;
   }catch(e){return false}
 }
 const studio=()=>Object.values(cat).filter(m=>m.id<0).reverse();
@@ -267,7 +267,7 @@ const COLORS={cur:"#4aa8ff",plan:"#8a97a5",done:"#4fd1b5",hold:"#ffb547",drop:"#
 let lastTap=0; addEventListener("pointerdown",()=>{lastTap=Date.now()},{passive:true,capture:true});
 const idle=fn=>{const w=1200-(Date.now()-lastTap);w>0?setTimeout(()=>idle(fn),w):fn()};
 const gq=new URLSearchParams(location.search).get("gap");
-const GAP=gq!==null?+gq:1100, BGAP=GAP*2;
+let GAP=gq!==null?+gq:600, BGAP=GAP*2;
 let gate=Promise.resolve(), hiN=0, hiUntil=0;
 // le travail de fond (regroupement, mises à jour) passe toujours après ce que la personne vient de demander
 let bgLock=Promise.resolve();
@@ -289,6 +289,7 @@ async function gql(query,variables,fresh,bg){
       if(r.status!==429||tries>=(bg?3:2)) break;
       const ra=+r.headers.get("retry-after")||20; await wait(Math.min(Math.max(ra,3),bg?65:25)*1000);
     }
+    if(r.status===429&&gq===null){GAP=Math.max(GAP,1500);BGAP=GAP*2}
     if(r.status===429) throw new Error("Trop de requêtes : attends une minute puis réessaie.");
     if(!r.ok) throw new Error("AniList a répondu avec l'erreur "+r.status+".");
     const j=await r.json();
@@ -538,19 +539,17 @@ function explore(){
   <select id="genre" aria-label="Genre"><option value="">Tous les genres</option>${Object.entries(GENRES).map(([v,l])=>`<option value="${v}" ${genre===v?"selected":""}>${l}</option>`).join("")}</select>
   <div class="tiles" style="margin-top:10px">${Object.entries(SECT).map(([k,l])=>`<button data-sect="${k}" class="${sect===k?"on":""}">${l}</button>`).join("")}</div>
   </div>
-  <div class="row"><button data-bulk>＋ Ajouter une liste</button></div>
   <div id="recobox"></div><div id="res" style="margin-top:6px"></div>`;
   if(q||genre||format||sect) search(true); else showcase();
 }
 async function showcase(){
   const my=++token, box=$("#res"); box.innerHTML=`<p class="msg">Chargement…</p>`; drawReco();
   const a=season(0), b=season(1), part=`media(type:ANIME,isAdult:false,sort:POPULARITY_DESC,`;
-  const own=studio(), ownHtml=own.length?`<h2>Ajouts de Kiroku</h2><div class="strip">${sagas(own).map(x=>card(x.m,x.n)).join("")}</div>`:"";
   try{
     const r=await gql(`query($s:MediaSeason,$y:Int,$ns:MediaSeason,$ny:Int){now:Page(perPage:20){${part}season:$s,seasonYear:$y){${FL}}} next:Page(perPage:20){${part}season:$ns,seasonYear:$ny){${FL}}}}`,{s:a.s,y:a.y,ns:b.s,ny:b.y});
     if(my!==token) return;
-    box.innerHTML=`<h2>Cette saison</h2><div class="strip">${sagas(r.now.media).map(x=>card(x.m,x.n)).join("")}</div><h2>Prochaine saison</h2><div class="strip">${sagas(r.next.media).map(x=>card(x.m,x.n)).join("")}</div>`+ownHtml;
-  }catch(e){ if(my===token) box.innerHTML=`<p class="msg">${esc(errText(e))} <button data-retry>Réessayer</button></p>`+ownHtml; }
+    box.innerHTML=`<h2>Cette saison</h2><div class="strip">${sagas(r.now.media).map(x=>card(x.m,x.n)).join("")}</div><h2>Prochaine saison</h2><div class="strip">${sagas(r.next.media).map(x=>card(x.m,x.n)).join("")}</div>`;
+  }catch(e){ if(my===token) box.innerHTML=`<p class="msg">${esc(errText(e))} <button data-retry>Réessayer</button></p>`; }
 }
 async function search(reset){
   const my=++token, box=$("#res"); const rb=$("#recobox"); if(rb) rb.innerHTML="";
@@ -674,6 +673,7 @@ function socialPage(){
   if(fbErr==="off"||!fbCfg) return `<h2>Social</h2><p class="msg">Les fonctions sociales ne sont pas encore activées par le créateur.</p>`;
   if(!acct) return `<h2>Social</h2><p class="msg">Crée un compte (page Profil) pour chercher des personnes, t'abonner et avoir des abonnés.</p><div class="row"><button class="on" data-meview="profile">Aller au profil</button></div>`;
   return `<h2>Trouver quelqu'un</h2><div class="searchbar" style="position:static;margin:0;padding:0;background:none;backdrop-filter:none"><input type="search" id="uq" placeholder="Début du pseudo d'une personne…" aria-label="Chercher une personne"><button data-usearch aria-label="Chercher"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></span></button></div><div id="ures"></div>
+  <div id="pubstat">${pubStat()}</div>
   ${!prof.name?`<p class="msg">Choisis un pseudo (Profil, Modifier le profil) pour que les autres puissent te trouver.</p>`:""}
   <h2>Mes abonnements (${following.size})</h2>${[...following].map(([id,n])=>userLine(id,n)).join("")||`<p class="mut">Tu ne suis personne pour le moment.</p>`}
   <h2>Mes abonnés (${followers.length})</h2>${followers.map(f=>userLine(f.from,f.fromName)).join("")||`<p class="mut">Pas encore d'abonné.</p>`}
@@ -682,13 +682,20 @@ function socialPage(){
 function profile(){
   const seg=`<div class="seg">${[["fav","Favoris"],["profile","Profil"],["social","Social"]].map(([k,l])=>`<button data-meview="${k}" class="${meView===k?"on":""}">${l}</button>`).join("")}</div>`;
   $("#main").innerHTML=seg+(meView==="fav"?favPage():meView==="social"?socialPage():profilePage());
-  if(meView==="social"&&acct&&fb) userRecent();
+  if(meView==="social"&&acct&&fb){ userRecent(); publishProfile().then(()=>{const e=$("#pubstat");if(e)e.innerHTML=pubStat()}) }
 }
 
 
 /* ---------- Personnages ---------- */
 let charsFor=0;
 const ROLE={MAIN:"Principal",SUPPORTING:"Secondaire",BACKGROUND:"Figurant"};
+const CQ=`query($id:Int,$p:Int){Media(id:$id){characters(sort:[ROLE,RELEVANCE],perPage:50,page:$p){pageInfo{hasNextPage} edges{role node{id name{full} image{medium}}}}}}`;
+let charsStore=read("kiroku.chars",{});
+const RL={M:"MAIN",S:"SUPPORTING",B:"BACKGROUND"};
+const charsKeep=(id,all)=>{charsStore[id]={t:Date.now(),a:all.map(x=>[x.role[0],x.name,x.img])};const ks=Object.keys(charsStore).sort((a,b)=>charsStore[a].t-charsStore[b].t);while(ks.length>25)delete charsStore[ks.shift()];write("kiroku.chars",charsStore)};
+const mapEdges=c=>(c.edges||[]).filter(e=>e&&e.node).map(e=>({role:e.role||"BACKGROUND",name:e.node.name?.full||"?",img:e.node.image?.medium||""}));
+// charge les personnages en tâche de fond pour que le bouton réponde tout de suite
+function prefetchChars(id){ if(id>0&&!charsStore[id]) gql(CQ,{id,p:1},false,true).catch(()=>{}) }
 async function openChars(id){
   charsFor=id; const m=current; let all=[], page=1, more=true;
   const draw=(loading,err)=>{ if(charsFor!==id) return;
@@ -696,13 +703,16 @@ async function openChars(id){
     const blk=(l,a)=>a.length?`<h2>${l} (${a.length})</h2><div class="chars">${a.map(x=>`<div class="chr"><div class="pic" ${bg(x.img)}></div><b>${esc(x.name)}</b></div>`).join("")}</div>`:"";
     $("#dlg").innerHTML=`<p><button data-charsback>← Retour</button> <button data-close aria-label="Fermer" style="float:right">✕</button></p><h3>Personnages · ${esc(title(m))}</h3>`+blk("Principaux",grp("MAIN"))+blk("Secondaires",grp("SUPPORTING"))+blk("Figurants",grp("BACKGROUND"))+(loading?`<p class="msg">Chargement…</p>`:"")+(err?`<p class="msg">${esc(err)} <button data-chars>Réessayer</button></p>`:"")+(!loading&&!err&&!all.length?`<p class="msg">Aucun personnage enregistré pour cet anime.</p>`:"");
   };
+  const hit=charsStore[id];
+  if(hit&&Date.now()-hit.t<6048e5){all=hit.a.map(([r,n,i])=>({role:RL[r]||"BACKGROUND",name:n,img:i}));draw(false);$("#dlg").scrollTop=0;return}
   draw(true); $("#dlg").scrollTop=0;
   try{
     while(more&&page<=4&&charsFor===id){
-      const r=await gql(`query($id:Int,$p:Int){Media(id:$id){characters(sort:[ROLE,RELEVANCE],perPage:50,page:$p){pageInfo{hasNextPage} edges{role node{id name{full} image{large}}}}}}`,{id,p:page});
-      const c=r.Media?.characters; if(!c) throw new Error("Aucun personnage trouvé pour cet anime."); all=all.concat((c.edges||[]).filter(e=>e&&e.node).map(e=>({role:e.role||"BACKGROUND",name:e.node.name?.full||"?",img:e.node.image?.large||""}))); more=!!c.pageInfo?.hasNextPage; page++;
+      const r=await gql(CQ,{id,p:page});
+      const c=r.Media?.characters; if(!c) throw new Error("Aucun personnage trouvé pour cet anime."); all=all.concat(mapEdges(c)); more=!!c.pageInfo?.hasNextPage; page++;
       const y=$("#dlg").scrollTop; draw(more&&page<=4); $("#dlg").scrollTop=y;
     }
+    if(all.length&&charsFor===id) charsKeep(id,all);
     draw(false);
   }catch(e){draw(false,errText(e))}
 }
@@ -729,7 +739,16 @@ function favPicker(){showDialog(`<h3>Ajouter à mon top 10</h3><input type="sear
 
 /* ---------- Notifications ---------- */
 let notifs=read("kiroku.notifs",[]), nseen=read("kiroku.nseen",[]), nfilter="all", epLog=read("kiroku.eplog",[]);
-const NK={ep:"Nouvel épisode",rec:"Récap",ann:"Annonce",seq:"Notification",fol:"Notification"};
+const NK={ep:"Nouvel épisode",rec:"Récap",ann:"Annonce",add:"Nouvel ajout",msg:"Message",seq:"Notification",fol:"Notification"};
+// le créateur a ajouté un anime : on prévient (la 1re fois, on mémorise l'existant sans notifier)
+function checkAdds(){
+  const ids=Object.values(cat).filter(m=>m.id<0).map(m=>m.id), seenA=read("kiroku.adds",null);
+  if(!Array.isArray(seenA)){write("kiroku.adds",ids);return}
+  const fresh=ids.filter(id=>!seenA.includes(id));
+  for(const id of fresh.slice(-5)){const m=cat[id], stn=m.studios?.nodes?.[0]?.name;
+    addNotif({k:"add",key:"add"+id,mid:id,cover:/^https:\/\//.test(img(m))?img(m):"",title:"Nouvel anime : "+title(m),text:"Ajouté à Kiroku"+(stn?" · "+stn:"")})}
+  if(fresh.length) write("kiroku.adds",ids);
+}
 const ago=t=>{const x=Math.max(0,(Date.now()-t)/60000);if(x<1)return "À l'instant";if(x<60)return "Il y a "+Math.floor(x)+" minute"+(x>=2?"s":"");if(x<1440)return "Il y a "+Math.floor(x/60)+" heure"+(x>=120?"s":"");return "Il y a "+Math.floor(x/1440)+" jour"+(x>=2880?"s":"")};
 function addNotif(n){
   if(nseen.includes(n.key)) return;
@@ -739,7 +758,7 @@ function addNotif(n){
 }
 function updateBell(){const b=$("#bellbtn");if(b)b.classList.toggle("dot",notifs.some(n=>!n.r)&&tab!=="notif")}
 function notifTab(){
-  const L=notifs.filter(n=>nfilter==="all"||n.k===nfilter);
+  const L=notifs.filter(n=>nfilter==="all"||n.k===nfilter||(nfilter==="ann"&&n.k==="add"));
   $("#main").innerHTML=`<div class="pagehead"><button data-tab="home" aria-label="Retour">←</button><h2>Notifications</h2><button class="del" data-nclear aria-label="Tout supprimer"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg></span></button></div>
   <div class="nchips">${[["all","Tout"],["ep","Épisodes"],["rec","Récaps"],["ann","Annonces"]].map(([k,l])=>`<button data-nf="${k}" class="${nfilter===k?"on":""}">${l}</button>`).join("")}</div>`+
   (L.length?L.map(n=>{if(n.mid)favPh({id:n.mid,t:n.title,c:n.cover||""});return `<div class="notif" ${n.mid?`data-open="${n.mid}"`:""}><span class="nd ${n.r?"off":""}"></span>${n.cover?`<div class="cover" ${bg(n.cover)}></div>`:""}<div style="flex:1;min-width:0"><div class="nk"><span>${NK[n.k]||"Notification"}</span><small>${ago(n.t)}</small></div><b>${esc(n.title)}</b><p>${esc(n.text)}</p></div><button class="x" data-ndel="${esc(n.key)}" aria-label="Supprimer"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg></span></button></div>`}).join(""):`<p class="msg">Aucune notification pour le moment. Tu seras prévenu ici d'un nouvel épisode, d'une suite annoncée ou d'une annonce du créateur, quand tu ouvres l'appli.</p>`);
@@ -755,7 +774,46 @@ function weeklyRecap(){
 /* ---------- Actualités ---------- */
 const httpsU=u=>{u=String(u||"").trim().replace(/&amp;/g,"&");if(u.startsWith("//"))u="https:"+u;if(u.startsWith("http://"))u="https://"+u.slice(7);return /^https:\/\/[^'"()\s\\]+$/.test(u)?u:""};
 const DEFAULT_FEEDS=[{name:"Manga-News",url:"https://www.manga-news.com/index.php/feed/actuanime"}];
-let news=read("kiroku.news",{t:0,items:[]}), newsBusy=false;
+let news=read("kiroku.news",{t:0,items:[]}), newsBusy=false, newsImgC=read("kiroku.newsimg",{});
+const nrm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const nkey=t=>nrm(t).slice(0,80);
+const NSTOP=new Set(["anime","saison","episode","episodes","film","films","manga","trailer","annonce","bande annonce","date","sortie","nouvelle","nouveau","nouveaux","retour","adaptation","studio","officiel","officielle","visuel","teaser","infos"]);
+// morceaux du titre qui ressemblent à un nom d'anime
+function newsCands(t){
+  const out=[]; for(const sg of String(t).split(/[:|–—«»"“”()\[\]!?…]|\s-\s/)){const n=nrm(sg); if(n.length<5||n.split(" ").length>7||NSTOP.has(n)||out.includes(n)) continue; out.push(n)}
+  return out.slice(0,2);
+}
+const NT=x=>nrm(x).split(" ").filter(w=>w.length>=3&&!["the","and","des","les","une","wa","wo","season","part","saison"].includes(w));
+// le titre de l'actualité doit vraiment citer l'anime trouvé (sinon pas d'image plutôt qu'une mauvaise)
+function titleMatch(newsN,names){
+  const nt=NT(newsN); if(!nt.length) return false;
+  for(const nm of names){const vt=NT(nm); if(!vt.length) continue; let hit=0,big=false;
+    for(const w of vt) if(nt.some(x=>x===w||(w.length>=5&&x.length>=5&&(x.startsWith(w)||w.startsWith(x))))){hit++;if(w.length>=5)big=true}
+    if(big&&hit>=Math.ceil(vt.length/2)) return true}
+  return false;
+}
+async function newsEnrich(items){
+  const todo=items.filter(n=>!n.img&&n.src!=="Kiroku"&&!(nkey(n.title) in newsImgC)).slice(0,24);
+  let changed=false;
+  for(const n of items) if(!n.img){const c=newsImgC[nkey(n.title)]; if(c){n.img=c;changed=true}}
+  for(let i=0;i<todo.length;i+=4){
+    const part=todo.slice(i,i+4), asks=[];
+    part.forEach((n,j)=>newsCands(n.title).forEach((c,k)=>asks.push({n,c,a:"a"+j+"_"+k})));
+    for(const n of part) if(!asks.some(x=>x.n===n)) newsImgC[nkey(n.title)]="";
+    if(!asks.length) continue;
+    const vars={}; asks.forEach(x=>vars[x.a]=x.c);
+    const query=`query(${asks.map(x=>"$"+x.a+":String").join(",")}){${asks.map(x=>`${x.a}:Page(perPage:3){media(search:$${x.a},type:ANIME,isAdult:false,sort:SEARCH_MATCH){title{romaji english} synonyms coverImage{large} bannerImage}}`).join(" ")}}`;
+    try{
+      const r=await gql(query,vars,false,true);
+      for(const n of part){ if(!asks.some(x=>x.n===n)) continue;
+        const N=nrm(n.title); let pic="";
+        for(const x of asks.filter(x=>x.n===n)){ for(const m of r[x.a]?.media||[]) if(titleMatch(N,[m.title?.romaji,m.title?.english,...(m.synonyms||[])].filter(Boolean))){pic=httpsU(m.coverImage?.large);break} if(pic) break }
+        newsImgC[nkey(n.title)]=pic; if(pic){n.img=pic;changed=true} }
+    }catch(e){break}
+  }
+  write("kiroku.newsimg",Object.fromEntries(Object.entries(newsImgC).slice(-400)));
+  return changed;
+}
 async function loadNews(force){
   if(newsBusy||(!force&&news.v===2&&Date.now()-news.t<900000&&news.items.length)) return false; newsBusy=true;
   const items=[], feeds=[...DEFAULT_FEEDS];
@@ -775,7 +833,8 @@ async function loadNews(force){
 }
 function newsTab(){
   const draw=()=>{$("#main").innerHTML=`<div class="pagehead"><button data-tab="home" aria-label="Retour">←</button><h2>Dernières actualités</h2></div>`+(news.items.length?news.items.map((n,i)=>`<div class="news" data-news="${i}"><div class="nimg">${n.img?`<img src="${esc(n.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-nimg>`:"📰"}</div><div><b>${esc(n.title)}</b><small>${n.t?ago(n.t):""} • <span class="src">${esc(n.src)}</span></small></div></div>`).join(""):`<p class="msg">Chargement des actualités…</p>`)};
-  draw(); loadNews().then(ch=>{if(ch&&tab==="news")draw()});
+  draw();
+  loadNews().then(async ch=>{if(ch&&tab==="news")draw(); const c2=await newsEnrich(news.items); if(c2){write("kiroku.news",news);if(tab==="news")draw()}});
 }
 function openNews(i){
   const n=news.items[i]; if(!n) return;
@@ -971,9 +1030,9 @@ function rankMove(id,dir){
 /* ---------- Compte, synchronisation et messages (Firebase) ---------- */
 const FBU="https://www.gstatic.com/firebasejs/10.12.2/";
 let fbCfg=null, fb=null, fbErr="", acct=null, acctReady=false, syncing=false, pushT=0, syncInfo=read("kiroku.syncinfo",{});
-let anns=[], myMsgs=[], chats=[], thread=[], threadUid="", unsubs=[], threadUnsub=null, msgSeen=read("kiroku.msgseen",{});
+let anns=[], dms=new Map(), dmsInit=false, thread=[], threadPid="", threadWith="", threadName="", unsubs=[], threadUnsub=null, msgSeen=read("kiroku.msgseen",{});
 const isAdmin=()=>!!(acct&&fbCfg?.adminUid&&acct.uid===fbCfg.adminUid);
-const FBERR={"auth/email-already-in-use":"Cette adresse e-mail a déjà un compte. Touche « Se connecter ».","auth/invalid-email":"Adresse e-mail invalide.","auth/missing-password":"Écris ton mot de passe.","auth/weak-password":"Mot de passe trop court (6 caractères minimum).","auth/invalid-credential":"E-mail ou mot de passe incorrect.","auth/wrong-password":"E-mail ou mot de passe incorrect.","auth/user-not-found":"E-mail ou mot de passe incorrect.","auth/too-many-requests":"Trop d'essais. Réessaie dans quelques minutes.","auth/network-request-failed":"Pas de connexion internet.","auth/requires-recent-login":"Reconnecte-toi, puis réessaie.","permission-denied":"Accès refusé : le créateur doit encore mettre à jour les règles Firestore.","unavailable":"Service indisponible, réessaie plus tard."};
+const FBERR={"auth/email-already-in-use":"Cette adresse e-mail a déjà un compte. Touche « Se connecter ».","auth/invalid-email":"Adresse e-mail invalide.","auth/missing-password":"Écris ton mot de passe.","auth/weak-password":"Mot de passe trop court (6 caractères minimum).","auth/invalid-credential":"E-mail ou mot de passe incorrect.","auth/wrong-password":"E-mail ou mot de passe incorrect.","auth/user-not-found":"E-mail ou mot de passe incorrect.","auth/too-many-requests":"Trop d'essais. Réessaie dans quelques minutes.","auth/network-request-failed":"Pas de connexion internet.","auth/requires-recent-login":"Reconnecte-toi, puis réessaie.","permission-denied":"Firebase refuse l'accès. Les règles Firestore ne sont pas à jour : dans Kiroku Studio > Comptes et messages, touche « Copier les règles Firestore », puis colle-les dans Firebase > Firestore Database > Règles > Publier.","unavailable":"Service indisponible, réessaie plus tard."};
 const fbError=e=>e?.kiroku||FBERR[e?.code]||FBERR[String(e?.code||"").replace("firestore/","")]||"Erreur : "+(e?.code||e?.message||"inconnue");
 async function fbInit(){
   if(fb||fbErr) return fb;
@@ -993,7 +1052,7 @@ async function fbInit(){
 }
 async function onAuth(u){
   acct=u||null; acctReady=true; following=new Map(); followers=[];
-  unsubs.forEach(f=>{try{f()}catch(e){}}); unsubs=[]; anns=[];myMsgs=[];chats=[];thread=[];threadUid="";
+  unsubs.forEach(f=>{try{f()}catch(e){}}); unsubs=[]; anns=[];dms=new Map();dmsInit=false;thread=[];threadPid="";threadWith="";threadName="";
   if(threadUnsub){try{threadUnsub()}catch(e){}threadUnsub=null}
   if(acct){
     try{localStorage.setItem("kiroku.acctOk",acct.uid)}catch(e){}
@@ -1057,64 +1116,84 @@ function listen(){
     followers=s.docs.map(d=>d.data());
     const lim=+read("kiroku.folseen",0); for(const f of followers) if(f.from!==uid&&f.t>lim) addNotif({k:"fol",key:"fol"+f.from,title:"Nouvel abonné",text:(f.fromName||"Quelqu'un")+" vous suit désormais"});
     if(followers.length) write("kiroku.folseen",Math.max(lim,...followers.map(f=>f.t||0)));
-    if(tab==="me") idle(()=>{if(tab==="me"&&!$("#dlg").open)profile()})},errH));
-  S.getDocs(S.query(S.collection(fb.db,"follows"),S.where("from","==",uid))).then(r=>{following=new Map(r.docs.map(d=>[d.data().to,d.data().toName||""]));if(tab==="me")idle(()=>{if(tab==="me"&&!$("#dlg").open)profile()})}).catch(()=>{});
-  if(isAdmin()) unsubs.push(S.onSnapshot(S.query(S.collection(fb.db,"chats"),S.orderBy("t","desc"),S.limit(100)),s=>{chats=s.docs.map(d=>({id:d.id,...d.data()}));msgRefresh()},errH));
-  else unsubs.push(S.onSnapshot(S.query(S.collection(fb.db,"chats",uid,"messages"),S.orderBy("t","asc"),S.limit(200)),s=>{myMsgs=s.docs.map(d=>({id:d.id,...d.data()}));msgRefresh()},errH));
+    if(tab==="me") idle(()=>{if(tab==="me"&&!$("#dlg").open)profile()}); msgRefresh()},errH));
+  unsubs.push(S.onSnapshot(S.query(S.collection(fb.db,"follows"),S.where("from","==",uid)),s=>{
+    following=new Map(s.docs.map(d=>[d.data().to,d.data().toName||""]));
+    if(tab==="me") idle(()=>{if(tab==="me"&&!$("#dlg").open)profile()}); msgRefresh()},errH));
+  // conversations privées (uniquement avec des amis : on se suit des deux côtés)
+  unsubs.push(S.onSnapshot(S.query(S.collection(fb.db,"dms"),S.where("members","array-contains",uid)),s=>{
+    for(const d of s.docs){
+      const v={id:d.id,...d.data()}, old=dms.get(d.id); dms.set(d.id,v);
+      if(v.lastFrom&&v.lastFrom!==uid&&v.t>(msgSeen["dm:"+d.id]||0)&&!(tab==="msg"&&threadPid===d.id)&&(!old||old.t!==v.t))
+        addNotif({k:"msg",key:"msg"+d.id+"_"+v.t,title:"Message de "+(v.names?.[v.lastFrom]||"un ami"),text:v.last||""});
+    }
+    dmsInit=true; msgRefresh()},errH));
 }
-function openThread(uid){
-  threadUid=uid; thread=[];
+const pidOf=(a,b)=>[a,b].sort().join("_");
+const isFriend=id=>following.has(id)&&followers.some(f=>f.from===id);
+const friendList=()=>[...following].filter(([id])=>followers.some(f=>f.from===id));
+function openThread(uid,name){
+  if(!acct||!fb) return;
+  threadWith=uid; threadName=name||following.get(uid)||""; threadPid=pidOf(acct.uid,uid); thread=[];
   if(threadUnsub){try{threadUnsub()}catch(e){}}
   const S=fb.S;
-  threadUnsub=S.onSnapshot(S.query(S.collection(fb.db,"chats",uid,"messages"),S.orderBy("t","asc"),S.limit(200)),s=>{thread=s.docs.map(d=>({id:d.id,...d.data()}));markSeen();msgRefresh()},()=>{});
-  msgSeen["adm:"+uid]=Date.now(); write("kiroku.msgseen",msgSeen); msgTab();
+  threadUnsub=S.onSnapshot(S.query(S.collection(fb.db,"dms",threadPid,"messages"),S.orderBy("t","asc"),S.limit(200)),s=>{thread=s.docs.map(d=>({id:d.id,...d.data()}));markSeen();msgRefresh()},e=>{syncInfo={...syncInfo,msgErr:fbError(e)};msgRefresh()});
+  msgSeen["dm:"+threadPid]=Date.now(); write("kiroku.msgseen",msgSeen);
+  if($("#dlg").open) $("#dlg").close();
+  tab="msg"; msgTab();
 }
 function unread(){
   if(!acct) return false;
-  if(isAdmin()) return chats.some(c=>c.lastFrom==="user"&&c.t>(msgSeen["adm:"+c.id]||0));
-  const last=Math.max(0,...myMsgs.filter(m=>m.from==="admin").map(m=>m.t||0),...anns.map(a=>a.t||0));
-  return last>(msgSeen.u||0);
+  if(Math.max(0,...anns.map(a=>a.t||0))>(msgSeen.u||0)&&!isAdmin()) return true;
+  for(const v of dms.values()) if(v.lastFrom&&v.lastFrom!==acct.uid&&v.t>(msgSeen["dm:"+v.id]||0)) return true;
+  return false;
 }
 function markSeen(){
   if(tab!=="msg") return;
-  if(isAdmin()){if(threadUid)msgSeen["adm:"+threadUid]=Date.now()}else msgSeen.u=Date.now();
+  if(threadPid) msgSeen["dm:"+threadPid]=Date.now(); else msgSeen.u=Date.now();
   write("kiroku.msgseen",msgSeen);
 }
 function updateMsgBtn(){const b=$("#msgbtn");b.hidden=!fbCfg;b.classList.toggle("dot",unread()&&tab!=="msg")}
 const when=t=>t?new Date(t).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
-const bubbles=a=>a.map(m=>{const mine=isAdmin()?m.from==="admin":m.from==="user";return `<div class="bubble ${mine?"me":""}">${esc(m.text)}<small>${mine?"":(m.from==="admin"?esc(fbCfg.adminName||"Le créateur")+" · ":"")}${esc(when(m.t))}</small></div>`}).join("")||`<p class="mut">Aucun message pour le moment.</p>`;
+const bubbles=a=>a.map(m=>{const mine=m.from===acct?.uid;return `<div class="bubble ${mine?"me":""}">${esc(m.text)}<small>${esc(when(m.t))}</small></div>`}).join("")||`<p class="mut">Aucun message pour le moment. Dis bonjour !</p>`;
+const annHtml=()=>anns.map(a=>`<div class="ann"><small class="mut">Annonce · ${esc(when(a.t))}</small><br>${esc(a.text)}${isAdmin()?` <button data-anndel="${esc(a.id)}">Supprimer</button>`:""}</div>`).join("");
+const friendRows=()=>friendList().map(([id,n])=>{const v=dms.get(pidOf(acct.uid,id)), nw=v&&v.lastFrom&&v.lastFrom!==acct.uid&&v.t>(msgSeen["dm:"+v.id]||0);
+  return `<div class="line who" data-dm="${esc(id)}" data-dmname="${esc(n||"")}"><div class="avatar">${esc((n||"?")[0].toUpperCase())}</div><div class="txt"><b>${esc(n||"Ami")}</b>${nw?` <span class="tag late">nouveau</span>`:""}<br><small>${v?esc(v.last||"")+" · "+esc(when(v.t)):"Dis bonjour !"}</small></div></div>`}).join("");
 function msgTab(){
   if(tab!=="msg"){tab="msg"}
-  document.querySelectorAll("#nav button").forEach(b=>b.classList.remove("on"));
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.remove("on")); libSeg();
   const box=h=>{$("#main").innerHTML=`<h2>Messages</h2>${h}`;updateMsgBtn()};
-  if(!fbCfg) return box(`<p class="msg">La messagerie n'est pas encore activée par le créateur.</p>`);
-  if(!acct) return box(`<p class="msg">Connecte-toi pour écrire au créateur et recevoir ses annonces.</p><div class="row"><button class="on" data-tab="me">Aller au profil</button></div>`);
+  if(!fbCfg) return box(`<p class="msg">La messagerie n'est pas encore activée.</p>`);
+  if(!acct) return box(`<p class="msg">Connecte-toi pour écrire à tes amis.</p><div class="row"><button class="on" data-tab="me">Aller au profil</button></div>`);
   markSeen();
-  const annHtml=()=>anns.map(a=>`<div class="ann"><small class="mut">Annonce · ${esc(when(a.t))}</small><br>${esc(a.text)}${isAdmin()?` <button data-anndel="${esc(a.id)}">Supprimer</button>`:""}</div>`).join("");
   const input=`<div class="chatbox"><textarea id="msgtext" maxlength="1000" placeholder="Écrire un message…" aria-label="Message"></textarea><button class="on" data-send>Envoyer</button></div><p id="msgerr" class="mut" role="status"></p>`;
-  if(isAdmin()&&!threadUid) return box(`<h3>Annonce à tous</h3><div class="chatbox"><textarea id="anntext" maxlength="1000" placeholder="Nouvelle annonce visible par tous les comptes…" aria-label="Annonce"></textarea><button class="on" data-annsend>Publier</button></div><div id="annlist">${annHtml()}</div><h3>Conversations (<span id="chatcount">${chats.length}</span>)</h3><div id="chatlist">${chatList()}</div>`);
-  if(isAdmin()){const c=chats.find(x=>x.id===threadUid)||{};return box(`<button data-chatback>← Boîte de réception</button><h3>${esc(c.name||c.email||"Conversation")}</h3><p class="mut"><small>${esc(c.email||"")}</small></p><div id="thread">${bubbles(thread)}</div>${input}`)}
-  box(`<div id="annlist">${annHtml()}</div><h3>Discussion avec ${esc(fbCfg.adminName||"le créateur")}</h3><div id="thread">${bubbles(myMsgs)}</div>${input}${syncInfo.msgErr?`<p class="msg">${esc(syncInfo.msgErr)}</p>`:""}`);
-  const t=$("#thread"); if(t) t.lastElementChild?.scrollIntoView({block:"end"});
+  if(threadPid){
+    box(`<button data-chatback>← Mes amis</button><h3>${esc(threadName||"Ami")}</h3><div id="thread">${bubbles(thread)}</div>${isFriend(threadWith)?input:`<p class="msg">Vous n'êtes plus amis (il faut vous suivre tous les deux) : tu ne peux plus écrire à cette personne.</p>`}${syncInfo.msgErr?`<p class="msg">${esc(syncInfo.msgErr)}</p>`:""}`);
+    const t=$("#thread"); if(t) t.lastElementChild?.scrollIntoView({block:"end"}); return;
+  }
+  const fr=friendList();
+  box(`${isAdmin()?`<h3>Annonce à tous</h3><div class="chatbox"><textarea id="anntext" maxlength="1000" placeholder="Nouvelle annonce visible par tous les comptes…" aria-label="Annonce"></textarea><button class="on" data-annsend>Publier</button></div>`:""}<div id="annlist">${annHtml()}</div>
+  <h3>Mes amis (<span id="frcount">${fr.length}</span>)</h3><p class="mut"><small>Tu peux écrire à une personne quand vous vous suivez tous les deux.</small></p>
+  <div id="friendlist">${fr.length?friendRows():`<p class="msg">Pas encore d'ami. Abonne-toi à quelqu'un depuis la page Social : quand cette personne s'abonne aussi à toi, vous pouvez vous écrire.</p><div class="row"><button class="on" data-gosocial>Trouver quelqu'un</button></div>`}</div>${syncInfo.msgErr?`<p class="msg">${esc(syncInfo.msgErr)}</p>`:""}`);
 }
-const chatList=()=>chats.length?chats.map(c=>`<div class="line" data-chat="${esc(c.id)}"><div class="txt"><b>${esc(c.name||c.email||"Sans nom")}</b>${c.lastFrom==="user"&&c.t>(msgSeen["adm:"+c.id]||0)?` <span class="tag late">nouveau</span>`:""}<br><small>${esc(c.last||"")} · ${esc(when(c.t))}</small></div></div>`).join(""):`<p class="mut">Aucune conversation.</p>`;
 // met à jour sans effacer ce que la personne est en train d'écrire
 function msgRefresh(){
   updateMsgBtn(); if(tab!=="msg") return;
-  const th=$("#thread"), al=$("#annlist"), cl=$("#chatlist");
-  if(!th&&!cl) return msgTab();
-  if(th) th.innerHTML=bubbles(isAdmin()?thread:myMsgs);
-  if(al) al.innerHTML=anns.map(a=>`<div class="ann"><small class="mut">Annonce · ${esc(when(a.t))}</small><br>${esc(a.text)}${isAdmin()?` <button data-anndel="${esc(a.id)}">Supprimer</button>`:""}</div>`).join("");
-  if(cl){cl.innerHTML=chatList();const cc=$("#chatcount");if(cc)cc.textContent=chats.length}
+  const th=$("#thread"), al=$("#annlist"), fl=$("#friendlist");
+  if(threadPid&&!th) return msgTab();
+  if(!threadPid&&!fl) return msgTab();
+  if(th) th.innerHTML=bubbles(thread);
+  if(al) al.innerHTML=annHtml();
+  if(fl){const fr=friendList(); if(fr.length) fl.innerHTML=friendRows(); else return msgTab(); const c=$("#frcount"); if(c) c.textContent=fr.length}
   markSeen(); th?.lastElementChild?.scrollIntoView({block:"end"});
 }
 async function sendMsg(){
-  const ta=$("#msgtext"), text=ta.value.trim(); if(!text||!acct) return;
-  const S=fb.S, admin=isAdmin(), to=admin?threadUid:acct.uid; if(!to) return;
-  ta.value=""; const now=Date.now(), from=admin?"admin":"user";
+  const ta=$("#msgtext"), text=ta?.value.trim(); if(!text||!acct||!threadPid) return;
+  if(!isFriend(threadWith)){$("#msgerr").textContent="Vous n'êtes plus amis.";return}
+  ta.value=""; const S=fb.S, now=Date.now(), me=acct.uid, to=threadWith;
   try{
-    await S.addDoc(S.collection(fb.db,"chats",to,"messages"),{from,text:text.slice(0,1000),t:now});
-    await S.setDoc(S.doc(fb.db,"chats",to),{last:text.slice(0,80),lastFrom:from,t:now,...(admin?{}:{name:prof.name||"",email:acct.email||""})},{merge:true});
+    await S.setDoc(S.doc(fb.db,"dms",threadPid),{members:[me,to],names:{[me]:prof.name||"",[to]:threadName||""},last:text.slice(0,80),lastFrom:me,t:now},{merge:true});
+    await S.addDoc(S.collection(fb.db,"dms",threadPid,"messages"),{from:me,text:text.slice(0,1000),t:now});
   }catch(e){ta.value=text;$("#msgerr").textContent=fbError(e)}
 }
 async function sendAnn(){
@@ -1126,7 +1205,13 @@ async function sendAnn(){
 let following=new Map(), followers=[], profT=0;
 const myProfileDoc=()=>({name:prof.name||"",nameLower:(prof.name||"").toLowerCase(),photoSm:okUrl(prof.photoSm)?prof.photoSm:"",top:fav.slice(0,10),updated:Date.now()});
 function queueProfile(){if(!acct||!fb)return;clearTimeout(profT);profT=setTimeout(publishProfile,2500)}
-async function publishProfile(){if(!acct||!fb||!prof.name)return;try{await fb.S.setDoc(fb.S.doc(fb.db,"profiles",acct.uid),myProfileDoc())}catch(e){}}
+let profErr="", profOk=0;
+async function publishProfile(){
+  if(!acct||!fb||!prof.name) return false;
+  try{await fb.S.setDoc(fb.S.doc(fb.db,"profiles",acct.uid),myProfileDoc());profErr="";profOk=Date.now();profCache=null;return true}
+  catch(e){profErr=fbError(e);return false}
+}
+const pubStat=()=>profErr?`<p class="msg">Ton profil n'est pas visible par les autres : ${esc(profErr)}</p>`:(profOk&&prof.name?`<p class="mut"><small>✓ Ton profil est visible par les autres sous le pseudo « ${esc(prof.name)} ».</small></p>`:"");
 const avatarOf=p=>`<div class="avatar" ${bg(p.photoSm)}>${p.photoSm?"":esc((p.name||"?")[0].toUpperCase())}</div>`;
 async function followAction(uid,name){
   if(!acct||!fb) return;
@@ -1146,31 +1231,37 @@ async function openUser(uid){
     const [a,b]=await Promise.all([nb("to",uid),nb("from",uid)]);
     if($("#dlg").dataset.uview!==uid) return;
     (p.top||[]).forEach(f=>favPh({id:f.id,t:f.t,c:f.c||""}));
-    showDialog(`<div class="center">${avatarOf(p)}<h2>${esc(p.name||"Utilisateur")}</h2><p class="mut">${a} abonné${a>1?"s":""} · ${b} abonnement${b>1?"s":""}</p>${uid!==acct.uid?`<button class="${following.has(uid)?"":"on"}" data-follow="${esc(uid)}" data-fname="${esc(p.name||"")}">${following.has(uid)?"Se désabonner":"S'abonner"}</button>`:""}</div>
+    showDialog(`<div class="center">${avatarOf(p)}<h2>${esc(p.name||"Utilisateur")}</h2><p class="mut">${a} abonné${a>1?"s":""} · ${b} abonnement${b>1?"s":""}</p>${uid!==acct.uid?`<button class="${following.has(uid)?"":"on"}" data-follow="${esc(uid)}" data-fname="${esc(p.name||"")}">${following.has(uid)?"Se désabonner":"S'abonner"}</button>`:""}${uid!==acct.uid&&isFriend(uid)?` <button class="on" data-dm="${esc(uid)}" data-dmname="${esc(p.name||"")}">✉ Écrire un message</button>`:""}${uid!==acct.uid&&following.has(uid)&&!isFriend(uid)?`<p class="mut"><small>Vous pourrez vous écrire quand cette personne s'abonnera aussi à toi.</small></p>`:""}</div>
     <h2>Top 10 de tous les temps</h2>${(p.top||[]).length?p.top.map((f,i)=>`<div class="line rk" data-open="${Number(f.id)}"><span class="num pos${i<3?" p"+(i+1):""}">${i+1}</span><div class="cover" ${bg(f.c)}></div><div class="txt"><b>${esc(f.t)}</b></div></div>`).join(""):`<p class="mut">Pas encore de top 10.</p>`}`);
     $("#dlg").dataset.uview=uid;
   }catch(e){showDialog(`<p class="msg">${esc(fbError(e))}</p>`)}
 }
-const peopleHtml=docs=>docs.filter(d=>d.id!==acct?.uid&&d.data().name).map(d=>{const p=d.data();return `<div class="line who" data-user="${esc(d.id)}">${avatarOf(p)}<div class="txt"><b>${esc(p.name)}</b>${following.has(d.id)?` <span class="tag ok">abonné</span>`:""}</div></div>`}).join("");
+const normN=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+const peopleHtml=L=>L.filter(p=>p.id!==acct?.uid&&p.name).map(p=>`<div class="line who" data-user="${esc(p.id)}">${avatarOf(p)}<div class="txt"><b>${esc(p.name)}</b>${isFriend(p.id)?` <span class="tag ok">ami</span>`:following.has(p.id)?` <span class="tag ok">abonné</span>`:""}</div></div>`).join("");
+let usTok=0, profCache=null;
+async function allProfiles(force){
+  if(!force&&profCache&&Date.now()-profCache.t<30000) return profCache.docs;
+  const S=fb.S, r=await S.getDocs(S.query(S.collection(fb.db,"profiles"),S.limit(500)));
+  profCache={t:Date.now(),docs:r.docs.map(d=>({id:d.id,...d.data()}))}; return profCache.docs;
+}
 async function userSearch(){
-  const raw=$("#uq")?.value.trim(), q=(raw||"").toLowerCase(), box=$("#ures"); if(!box||!fb||!acct) return;
+  const raw=$("#uq")?.value.trim(), q=normN(raw), box=$("#ures"); if(!box||!fb||!acct) return;
   if(!q) return userRecent();
   const my=++usTok; box.innerHTML=`<p class="msg">Recherche…</p>`;
   try{
-    const S=fb.S, r=await S.getDocs(S.query(S.collection(fb.db,"profiles"),S.where("nameLower",">=",q),S.where("nameLower","<",q+"\uf8ff"),S.limit(20)));
-    if(my!==usTok||!$("#ures")) return;
-    const h=peopleHtml(r.docs);
-    box.innerHTML=h||`<p class="msg">Aucun pseudo ne commence par « ${esc(raw)} ». Vérifie l'orthographe : la personne doit avoir créé son compte et choisi un pseudo.</p>`;
+    const all=await allProfiles(true); if(my!==usTok||!$("#ures")) return;
+    const hits=all.filter(p=>p.id!==acct.uid&&p.name&&normN(p.name).includes(q)).sort((a,b)=>(normN(b.name).startsWith(q)-normN(a.name).startsWith(q))||normN(a.name).localeCompare(normN(b.name))).slice(0,30);
+    const others=all.filter(p=>p.id!==acct.uid&&p.name).length;
+    box.innerHTML=peopleHtml(hits)||`<p class="msg">Aucun pseudo ne contient « ${esc(raw)} ». ${others?`(${others} autre${others>1?"s":""} profil${others>1?"s":""} visible${others>1?"s":""} pour le moment)`:"Aucun autre profil n'est visible pour le moment : la personne doit avoir créé son compte et ouvert l'appli au moins une fois."}</p>`;
   }catch(e){box.innerHTML=`<p class="msg">${esc(fbError(e))}</p>`}
 }
-let usTok=0;
 async function userRecent(){
   const box=$("#ures"); if(!box||!fb||!acct) return; const my=++usTok;
   try{
-    const S=fb.S, r=await S.getDocs(S.query(S.collection(fb.db,"profiles"),S.orderBy("updated","desc"),S.limit(15)));
+    const all=(await allProfiles()).filter(p=>p.id!==acct.uid&&p.name).sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,15);
     if(my!==usTok||!$("#ures")||$("#uq")?.value.trim()) return;
-    const h=peopleHtml(r.docs); box.innerHTML=h?`<h3>Personnes récemment inscrites</h3>${h}`:"";
-  }catch(e){}
+    box.innerHTML=all.length?`<h3>Personnes inscrites</h3>${peopleHtml(all)}`:`<p class="mut"><small>Aucun autre profil visible pour le moment.</small></p>`;
+  }catch(e){ if(my===usTok&&$("#ures")) box.innerHTML=`<p class="msg">${esc(fbError(e))}</p>` }
 }
 function folist(kind){
   const L=kind==="followers"?followers.map(f=>[f.from,f.fromName]):[...following.entries()];
@@ -1178,10 +1269,10 @@ function folist(kind){
 }
 
 function accountHtml(){
-  if(fbErr==="off") return `<h2>Compte</h2><p class="mut">La synchronisation et la messagerie ne sont pas encore activées par le créateur.</p>`;
+  if(fbErr==="off") return `<h2>Compte</h2><p class="mut">La synchronisation et la messagerie ne sont pas encore activées.</p>`;
   if(fbErr==="load") return `<h2>Compte</h2><p class="mut">Impossible de joindre le service de comptes. Vérifie ta connexion et réessaie.</p>`;
   if(!fbCfg||!acctReady) return `<h2>Compte</h2><p class="mut">Chargement…</p>`;
-  if(!acct) return `<h2>Compte</h2><div class="accbox"><p class="mut">Crée un compte pour retrouver ta liste sur tous tes appareils et écrire au créateur.</p>
+  if(!acct) return `<h2>Compte</h2><div class="accbox"><p class="mut">Crée un compte pour retrouver ta liste sur tous tes appareils et écrire à tes amis.</p>
   <input id="accmail" type="email" autocomplete="email" autocapitalize="none" placeholder="Adresse e-mail" aria-label="Adresse e-mail">
   <input id="accpw" type="password" autocomplete="current-password" placeholder="Mot de passe (6 caractères minimum)" aria-label="Mot de passe">
   <label class="mut" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="accok" style="width:auto;margin-top:4px"> J'accepte que mon e-mail, ma liste et mes messages soient enregistrés en ligne (Google Firebase) pour la synchronisation et la messagerie. Je peux tout supprimer depuis mon profil.</label>
@@ -1208,10 +1299,10 @@ async function accAction(kind){
     else if(kind==="del"){
       if(!confirm("Supprimer ton compte, ta liste en ligne et tes messages ? Ta liste reste sur ce téléphone.")) return;
       const S=fb.S,u=acct; say("Suppression…");
-      const ms=await S.getDocs(S.collection(fb.db,"chats",u.uid,"messages"));
-      for(const d of ms.docs) await S.deleteDoc(d.ref);
+      const dl=await S.getDocs(S.query(S.collection(fb.db,"dms"),S.where("members","array-contains",u.uid)));
+      for(const d of dl.docs){const ms=await S.getDocs(S.collection(fb.db,"dms",d.id,"messages")); for(const m of ms.docs) if(m.data().from===u.uid) await S.deleteDoc(m.ref); await S.deleteDoc(d.ref)}
       for(const f of ["from","to"]){const fl=await S.getDocs(S.query(S.collection(fb.db,"follows"),S.where(f,"==",u.uid)));for(const d of fl.docs) await S.deleteDoc(d.ref)}
-      await S.deleteDoc(S.doc(fb.db,"profiles",u.uid)); await S.deleteDoc(S.doc(fb.db,"chats",u.uid)); await S.deleteDoc(S.doc(fb.db,"users",u.uid));
+      await S.deleteDoc(S.doc(fb.db,"profiles",u.uid)); await S.deleteDoc(S.doc(fb.db,"users",u.uid));
       await fb.U.deleteUser(u);
     }
   }catch(e){say(fbError(e))}
@@ -1285,7 +1376,9 @@ function profileSave(){draft.name=$("#pname").value.trim();draft.t=Date.now();pr
 /* ---------- Studio d'animation ---------- */
 let st=null;
 async function openStudio(id,name){
-  st={id,name,page:0,items:Object.values(cat).filter(m=>m.id<0&&(m.studios?.nodes||[]).some(s=>s.name.toLowerCase()===name.toLowerCase())),more:true,loading:true,err:""};
+  const hasSt=m=>(m.studios?.nodes||[]).some(x=>x.name.toLowerCase()===name.toLowerCase()), known=new Map();
+  for(const m of [...Object.values(cat),...Object.values(list).map(e=>e.m),...Object.values(seen)]) if(m&&m.id&&!known.has(m.id)&&hasSt(m)) known.set(m.id,m);
+  st={id,name,page:0,items:[...known.values()],more:true,loading:true,err:""};
   showDialog(`<h3>${esc(name)}</h3><p class="mut">Tous les animes du studio</p><div id="sres"></div>`);
   drawStudio(); await studioLoad(st);
 }
@@ -1311,14 +1404,14 @@ async function studioLoad(cur){
       if(!r.Studio){cur.more=false;break}
       cur.id=r.Studio.id; cur.page++; cur.more=r.Studio.media.pageInfo.hasNextPage;
       for(const m of r.Studio.media.nodes) if(!m.isAdult&&!have.has(m.id)){have.add(m.id);cur.items.push(m)}
-      drawStudio(); if(cur.more) await wait(cur.page>4?1200:250);
+      drawStudio(); if(cur.more&&cur.page>6) await wait(600);
     }
   }catch(e){ if(cur===st) cur.err=(cur.page===0&&cur.items.length)?"":(cur.items.length?"Liste incomplète : ":"")+errText(e); }
   if(cur===st){cur.loading=false;drawStudio()}
 }
 
 /* ---------- Ajout manuel et ajout en masse ---------- */
-let editing=null, picture="", found=[];
+let editing=null, picture="";
 const closeBtn=`<p style="text-align:right"><button data-close aria-label="Fermer">✕</button></p>`;
 function showDialog(html){openId=0;$("#dlg").innerHTML=closeBtn+html;if(!$("#dlg").open)$("#dlg").showModal();$("#dlg").scrollTop=0}
 function manualForm(m){
@@ -1342,49 +1435,6 @@ function shrink(file){
   img.onload=()=>{const c=document.createElement("canvas");c.width=400;c.height=600;const k=Math.max(400/img.width,600/img.height);
     c.getContext("2d").drawImage(img,(400-img.width*k)/2,(600-img.height*k)/2,img.width*k,img.height*k);picture=c.toDataURL("image/jpeg",.85);URL.revokeObjectURL(url)};
   img.src=url;
-}
-function bulkForm(){
-  found=[];
-  showDialog(`<h3>Ajouter une liste</h3><p class="mut">Un titre par ligne. Pour indiquer les épisodes vus : <b>Titre | 6</b></p>
-  <textarea id="bulk" rows="10" placeholder="Haikyu!! To the Top | 1&#10;Blue Box | 8"></textarea>
-  <label for="bstat">Statut pour toute la liste</label><select id="bstat">${Object.entries(STAT).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select>
-  <div class="row"><button class="on" data-bsearch>Chercher</button></div><div id="bres"></div>`);
-}
-async function bulkSearch(btn){
-  const rows=$("#bulk").value.split("\n").map(l=>{const i=l.lastIndexOf("|");const n=i<0?"":l.slice(i+1).trim();return /^\d+$/.test(n)?{q:l.slice(0,i).trim(),p:+n}:{q:l.trim(),p:0}}).filter(r=>r.q);
-  if(!rows.length) return;
-  btn.disabled=true; found=[]; const out=$("#bres"), status=$("#bstat").value;
-  // 8 titres par requête, avec une pause pour respecter la limite d'AniList
-  for(let i=0;i<rows.length;i+=8){
-    if(!out.isConnected) return;
-    out.innerHTML=`<p class="msg">Recherche ${i} / ${rows.length}…</p>`;
-    const part=rows.slice(i,i+8), vars={};
-    part.forEach((r,j)=>vars["q"+j]=r.q);
-    const query=`query(${part.map((_,j)=>"$q"+j+":String")}){${part.map((_,j)=>`a${j}:Page(perPage:1){media(search:$q${j},type:ANIME,isAdult:false){${F}}}`).join(" ")}}`;
-    try{
-      const r=await gql(query,vars);
-      part.forEach((row,j)=>found.push({...row,s:status,m:r["a"+j].media[0]||null}));
-    }catch(e){
-      if(e.message.startsWith("Trop")){out.innerHTML=`<p class="msg">Limite AniList atteinte, reprise dans une minute…</p>`;await wait(65000);i-=8;continue}
-      out.innerHTML=`<p class="msg">${esc(errText(e))}</p>`;btn.disabled=false;return;
-    }
-    if(i+8<rows.length) await wait(2500);
-  }
-  if(!out.isConnected) return;
-  btn.disabled=false;
-  const ok=found.filter(f=>f.m), ko=found.filter(f=>!f.m);
-  out.innerHTML=`<p class="mut">${ok.length} trouvé(s). Décoche les mauvaises correspondances.</p>`+
-    found.map((f,i)=>f.m?`<label class="line"><input type="checkbox" data-pick="${i}" checked><div class="cover" ${cover(f.m)}></div><div><b>${esc(title(f.m))}</b><br><small>pour « ${esc(f.q)} »${list[f.m.id]?" · déjà dans ta liste, sera mis à jour":""}</small></div></label>`:"").join("")+
-    (ko.length?`<p class="msg">Introuvables (demande au créateur de les ajouter) : ${ko.map(f=>esc(f.q)).join(", ")}</p>`:"")+
-    (ok.length?`<button class="on" data-badd>Ajouter la sélection</button>`:"");
-}
-function bulkAdd(){
-  let n=0;
-  document.querySelectorAll("[data-pick]:checked").forEach(c=>{
-    const f=found[c.dataset.pick], max=aired(f.m);
-    setEntry(f.m,{s:f.s,p:f.s==="done"?max:Math.min(f.p,max)});n++;
-  });
-  $("#bres").innerHTML=`<p class="msg">${n} anime(s) ajouté(s).</p>`; $("#bulk").value="";
 }
 
 const ICONS={reels:"M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zM10 9l5 3-5 3z",rank:"M8 4h8v5a4 4 0 01-8 0zM8 6H4v1a3 3 0 003 3M16 6h4v1a3 3 0 01-3 3M12 13v4M8 20h8M10 17h4",home:"M4 11l8-7 8 7v9h-5v-6H9v6H4z",explore:"M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5",list:"M6 4h12v17l-6-4-6 4z",cal:"M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",me:"M12 4a4 4 0 100 8 4 4 0 000-8zM5 21c0-4 3-6 7-6s7 2 7 6"};
@@ -1427,7 +1477,7 @@ async function openSheet(id){
     saga=f?Object.values(cat).filter(m=>m.id<0&&m.franchise?.toLowerCase()===f).map(m=>({m,bonus:!MAIN.includes(m.format)})).sort((a,b)=>order(a.m,b.m)):[];
     drawSheet(); return;
   }
-  loadSaga(id);
+  loadSaga(id); setTimeout(()=>{if(openId===id)prefetchChars(id)},700);
   try{
     const r=await gql(`query($id:Int){Media(id:$id){${F} genres trailer{id site} externalLinks{site type url} description(asHtml:false) studios(isMain:true){nodes{id name}}}}`,{id});
     if(openId!==id) return;
@@ -1496,7 +1546,7 @@ function drawSheet(){
 /* ---------- Événements ---------- */
 function keepScroll(fn){const y=$("#dlg").scrollTop;fn();$("#dlg").scrollTop=y}
 document.addEventListener("click",ev=>{
-  const t=ev.target.closest("[data-inc],[data-open],[data-tab],[data-filter],[data-format],[data-more],[data-retry],[data-close],[data-ep],[data-showmore],[data-franchise],[data-export],[data-import],[data-sect],[data-agenda],[data-manual],[data-medit],[data-msave],[data-bulk],[data-bsearch],[data-badd],[data-install],[data-studio],[data-smore],[data-pedit],[data-psave],[data-color],[data-trailer],[data-ftog],[data-ryear],[data-rup],[data-rdown],[data-rnote],[data-sheetretry],[data-meview],[data-rsound],[data-rsave],[data-rtap],[data-rsheet],[data-rretry],[data-rplay],[data-runsave],[data-ropen],[data-retrysyn],[data-chars],[data-charsback],[data-topfav],[data-fup],[data-fdown],[data-fdel],[data-favadd],[data-favpick],[data-nf],[data-ndel],[data-nclear],[data-news],[data-follow],[data-usearch],[data-user],[data-folist],[data-acc],[data-gate],[data-chat],[data-chatback],[data-send],[data-annsend],[data-anndel]");
+  const t=ev.target.closest("[data-inc],[data-open],[data-tab],[data-filter],[data-format],[data-more],[data-retry],[data-close],[data-ep],[data-showmore],[data-franchise],[data-export],[data-import],[data-sect],[data-agenda],[data-manual],[data-medit],[data-msave],[data-install],[data-studio],[data-smore],[data-pedit],[data-psave],[data-color],[data-trailer],[data-ftog],[data-ryear],[data-rup],[data-rdown],[data-rnote],[data-sheetretry],[data-meview],[data-rsound],[data-rsave],[data-rtap],[data-rsheet],[data-rretry],[data-rplay],[data-runsave],[data-ropen],[data-retrysyn],[data-chars],[data-charsback],[data-topfav],[data-fup],[data-fdown],[data-fdel],[data-favadd],[data-favpick],[data-nf],[data-ndel],[data-nclear],[data-news],[data-follow],[data-usearch],[data-user],[data-folist],[data-acc],[data-gate],[data-dm],[data-gosocial],[data-chatback],[data-send],[data-annsend],[data-anndel]");
   if(!t) return; const d=t.dataset;
   if("inc" in d){const e=list[d.inc];setProgress(e.m,e.p+1);render()}
   else if("open" in d) openSheet(+d.open);
@@ -1508,9 +1558,6 @@ document.addEventListener("click",ev=>{
   else if("manual" in d) manualForm();
   else if("medit" in d) manualForm(current);
   else if("msave" in d) manualSave();
-  else if("bulk" in d) bulkForm();
-  else if("bsearch" in d) bulkSearch(t);
-  else if("badd" in d) bulkAdd();
   else if("install" in d){installEvt.prompt();installEvt=null;render()}
   else if("more" in d){t.disabled=true;page++;search(false)}
   else if("retry" in d) render();
@@ -1555,8 +1602,9 @@ document.addEventListener("click",ev=>{
   else if("folist" in d) folist(d.folist);
   else if("acc" in d) accAction(d.acc);
   else if("gate" in d) gateAction(d.gate);
-  else if("chat" in d) openThread(d.chat);
-  else if("chatback" in d){threadUid="";if(threadUnsub){threadUnsub();threadUnsub=null}msgTab()}
+  else if("dm" in d) openThread(d.dm,d.dmname);
+  else if("gosocial" in d){meView="social";tab="me";render();scrollTo(0,0)}
+  else if("chatback" in d){threadPid="";threadWith="";if(threadUnsub){threadUnsub();threadUnsub=null}msgTab()}
   else if("send" in d) sendMsg();
   else if("annsend" in d) sendAnn();
   else if("anndel" in d){if(confirm("Supprimer cette annonce ?"))fb.S.deleteDoc(fb.S.doc(fb.db,"announcements",d.anndel)).catch(e=>alert(fbError(e)))}
