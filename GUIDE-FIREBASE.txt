@@ -8,7 +8,7 @@ ACTIVER LES COMPTES ET LES MESSAGES (une seule fois, gratuit)
 6. Ouvre l'appli Kiroku > Profil > Compte > crée TON compte (c'est le compte créateur). Note l'identifiant de compte (UID) affiché en bas.
 7. Retourne dans Studio > "Comptes et messages" > colle ton UID > "Enregistrer et publier" > "Copier les règles Firestore".
 8. Firebase > Firestore Database > onglet Règles > supprime tout, colle les règles > Publier.
-9. Dans Kiroku, déconnecte-toi puis reconnecte-toi : l'enveloppe en haut te montre la boîte de réception et l'annonce à tous.
+9. Dans Kiroku, l'enveloppe en haut affiche les annonces du créateur et les messages entre amis (deux personnes qui se suivent mutuellement).
 
 IMPORTANT
 - Ne colle JAMAIS de "clé privée" ou "compte de service" : seulement le bloc firebaseConfig (il est public par nature).
@@ -18,3 +18,8 @@ IMPORTANT
 MISE A JOUR (version 8)
 - Les règles Firestore ont changé (profils, abonnés). Si tu avais déjà collé des règles, recopie les nouvelles depuis Studio > Comptes et messages > "Copier les règles Firestore", puis Firebase > Firestore Database > Règles > Publier.
 - Actualités : dans Studio > Actualités tu peux écrire tes propres actualités et ajouter des flux RSS. Le flux Manga-News est déjà inclus.
+
+MISE A JOUR (version 11)
+- OBLIGATOIRE : les règles Firestore ont changé (messages privés entre amis). Dans Studio > Comptes et messages > "Copier les règles Firestore", puis Firebase > Firestore Database > Règles > supprime tout, colle, Publier. Sans cela, les messages et la recherche de personnes sont refusés.
+- La discussion avec le créateur n'existe plus. Tu gardes les annonces à tous (enveloppe > Annonce à tous).
+- Si l'on ne trouve pas quelqu'un : Profil > Social affiche maintenant si ton profil est visible, ou la cause du blocage (en général les règles Firestore pas à jour).
