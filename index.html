@@ -185,13 +185,30 @@ nav button{font-size:9px;min-width:0;letter-spacing:-.2px;padding:8px 0}nav{padd
 .vgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vcard{background:var(--card);border-radius:16px;overflow:hidden;border:0;padding:0;text-align:left;color:inherit}
 .vcard .vt{aspect-ratio:16/9;background:#000 center/cover;position:relative}.vcard .vt::after{content:"▶";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:26px;text-shadow:0 2px 10px #000}
 .vcard b{display:block;padding:8px 10px 2px;font-size:14px}.vcard small{display:block;padding:0 10px 10px;color:var(--mut)}
+
+/* v10 : barre du bas, connexion, actualités */
+nav{left:10px;right:10px;padding:6px;border-radius:26px}
+nav button{font-size:12px!important;font-weight:700;letter-spacing:0!important;padding:10px 0 9px!important;gap:4px!important;min-width:0}
+nav button svg,nav svg{width:27px!important;height:27px!important}
+nav button.on{background:color-mix(in srgb,var(--acc) 22%,transparent)!important;border-radius:20px!important;color:var(--acc)}
+nav button.on svg{stroke-width:2.4}
+#libseg{margin:8px 16px 6px}#libseg[hidden]{display:none}
+#gate{position:fixed;inset:0;z-index:60;background:var(--bg,#0e1318);overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:max(24px,env(safe-area-inset-top)) 18px 40px}
+#gate[hidden]{display:none}
+body.gated{overflow:hidden}
+.gbox{width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px;margin-top:6vh}
+.gbox .glogo{font-size:34px;font-weight:800;text-align:center}.gbox .glogo span{color:var(--acc)}
+.gbox input:not([type=checkbox]){width:100%;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:14px;font:inherit;font-size:16px}
+.gbox h2{text-align:center;margin:4px 0 0}.gbox button{padding:14px;font-size:16px}
+.news .nimg{overflow:hidden;position:relative}.news .nimg img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;border-radius:0}
 </style>
 </head>
 <body>
 <header><div>記 Kiro<span>ku</span></div><span class="hb"><button class="me ic" data-tab="news" aria-label="Actualités"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2M7 9h7M7 13h7"/></svg></button><button class="me ic" id="bellbtn" data-tab="notif" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 17v-6a6 6 0 0112 0v6l2 2H4zM10 21h4"/></svg></button><button class="me" id="msgbtn" data-tab="msg" aria-label="Messages" hidden>✉</button><button class="me" data-tab="me" id="me" aria-label="Mon profil"></button></span></header>
 <main id="main"></main>
-<footer>Données et images : <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Ta liste reste sur cet appareil.</footer>
+<footer>Données et images : <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Ta liste est enregistrée sur ton compte.</footer>
 <nav id="nav"></nav>
+<div id="gate" hidden></div>
 <dialog id="dlg"></dialog>
 <script>
 "use strict";
@@ -656,7 +673,7 @@ function socialPage(){
   if(!fbErr&&!fbCfg) return `<h2>Social</h2><p class="mut">Chargement…</p>`;
   if(fbErr==="off"||!fbCfg) return `<h2>Social</h2><p class="msg">Les fonctions sociales ne sont pas encore activées par le créateur.</p>`;
   if(!acct) return `<h2>Social</h2><p class="msg">Crée un compte (page Profil) pour chercher des personnes, t'abonner et avoir des abonnés.</p><div class="row"><button class="on" data-meview="profile">Aller au profil</button></div>`;
-  return `<h2>Trouver quelqu'un</h2><div class="searchbar" style="position:static;margin:0;padding:0;background:none;backdrop-filter:none"><input type="search" id="uq" placeholder="Pseudo exact d'une personne…" aria-label="Chercher une personne"><button data-usearch aria-label="Chercher"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></span></button></div><div id="ures"></div>
+  return `<h2>Trouver quelqu'un</h2><div class="searchbar" style="position:static;margin:0;padding:0;background:none;backdrop-filter:none"><input type="search" id="uq" placeholder="Début du pseudo d'une personne…" aria-label="Chercher une personne"><button data-usearch aria-label="Chercher"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></span></button></div><div id="ures"></div>
   ${!prof.name?`<p class="msg">Choisis un pseudo (Profil, Modifier le profil) pour que les autres puissent te trouver.</p>`:""}
   <h2>Mes abonnements (${following.size})</h2>${[...following].map(([id,n])=>userLine(id,n)).join("")||`<p class="mut">Tu ne suis personne pour le moment.</p>`}
   <h2>Mes abonnés (${followers.length})</h2>${followers.map(f=>userLine(f.from,f.fromName)).join("")||`<p class="mut">Pas encore d'abonné.</p>`}
@@ -665,6 +682,7 @@ function socialPage(){
 function profile(){
   const seg=`<div class="seg">${[["fav","Favoris"],["profile","Profil"],["social","Social"]].map(([k,l])=>`<button data-meview="${k}" class="${meView===k?"on":""}">${l}</button>`).join("")}</div>`;
   $("#main").innerHTML=seg+(meView==="fav"?favPage():meView==="social"?socialPage():profilePage());
+  if(meView==="social"&&acct&&fb) userRecent();
 }
 
 
@@ -735,10 +753,11 @@ function weeklyRecap(){
 }
 
 /* ---------- Actualités ---------- */
+const httpsU=u=>{u=String(u||"").trim().replace(/&amp;/g,"&");if(u.startsWith("//"))u="https:"+u;if(u.startsWith("http://"))u="https://"+u.slice(7);return /^https:\/\/[^'"()\s\\]+$/.test(u)?u:""};
 const DEFAULT_FEEDS=[{name:"Manga-News",url:"https://www.manga-news.com/index.php/feed/actuanime"}];
 let news=read("kiroku.news",{t:0,items:[]}), newsBusy=false;
 async function loadNews(force){
-  if(newsBusy||(!force&&Date.now()-news.t<900000&&news.items.length)) return false; newsBusy=true;
+  if(newsBusy||(!force&&news.v===2&&Date.now()-news.t<900000&&news.items.length)) return false; newsBusy=true;
   const items=[], feeds=[...DEFAULT_FEEDS];
   try{const r=await fetch("news.json?t="+Date.now(),{cache:"no-store"});if(r.ok){const j=await r.json();
     for(const f of j.feeds||[]) if(/^https:\/\//.test(f?.url||"")&&!feeds.some(x=>x.url===f.url)) feeds.push({name:String(f.name||"Actualités").slice(0,40),url:f.url});
@@ -747,15 +766,15 @@ async function loadNews(force){
     const r=await fetch("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(f.url)); if(!r.ok) return;
     const j=await r.json(); if(j.status!=="ok") return;
     for(const it of j.items||[]){
-      const im=it.thumbnail||it.enclosure?.link||(String(it.content||it.description||"").match(/<img[^>]+src=["']([^"']+)/)||[])[1]||"";
+      const im=[it.thumbnail,it.enclosure?.link,it.enclosure?.thumbnail,(String(it.content||"").match(/<img[^>]*?\s(?:data-src|src)=["']([^"']+)/i)||[])[1],(String(it.description||"").match(/<img[^>]*?\s(?:data-src|src)=["']([^"']+)/i)||[])[1]].map(httpsU).find(Boolean)||"";
       const t=Date.parse(String(it.pubDate||"").replace(" ","T")+"Z")||0;
-      items.push({title:plain(it.title).replace(/&#0?39;|&rsquo;|&#8217;/g,"’").replace(/&amp;/g,"&").replace(/&quot;|&#8220;|&#8221;/g,'"').slice(0,200),link:/^https:\/\//.test(it.link||"")?it.link:"",img:/^https:\/\//.test(im)?im:"",text:"",t,src:String(j.feed?.title||f.name).slice(0,40)});
+      items.push({title:plain(it.title).replace(/&#0?39;|&rsquo;|&#8217;/g,"’").replace(/&amp;/g,"&").replace(/&quot;|&#8220;|&#8221;/g,'"').slice(0,200),link:/^https:\/\//.test(it.link||"")?it.link:"",img:im,text:"",t,src:String(j.feed?.title||f.name).slice(0,40)});
     }}catch(e){}}));
   newsBusy=false; if(!items.length) return false;
-  news={t:Date.now(),items:items.sort((a,b)=>b.t-a.t).slice(0,60)}; write("kiroku.news",news); return true;
+  news={v:2,t:Date.now(),items:items.sort((a,b)=>b.t-a.t).slice(0,60)}; write("kiroku.news",news); return true;
 }
 function newsTab(){
-  const draw=()=>{$("#main").innerHTML=`<div class="pagehead"><button data-tab="home" aria-label="Retour">←</button><h2>Dernières actualités</h2></div>`+(news.items.length?news.items.map((n,i)=>`<div class="news" data-news="${i}"><div class="nimg" ${bg(n.img)}>${n.img?"":"📰"}</div><div><b>${esc(n.title)}</b><small>${n.t?ago(n.t):""} • <span class="src">${esc(n.src)}</span></small></div></div>`).join(""):`<p class="msg">Chargement des actualités…</p>`)};
+  const draw=()=>{$("#main").innerHTML=`<div class="pagehead"><button data-tab="home" aria-label="Retour">←</button><h2>Dernières actualités</h2></div>`+(news.items.length?news.items.map((n,i)=>`<div class="news" data-news="${i}"><div class="nimg">${n.img?`<img src="${esc(n.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-nimg>`:"📰"}</div><div><b>${esc(n.title)}</b><small>${n.t?ago(n.t):""} • <span class="src">${esc(n.src)}</span></small></div></div>`).join(""):`<p class="msg">Chargement des actualités…</p>`)};
   draw(); loadNews().then(ch=>{if(ch&&tab==="news")draw()});
 }
 function openNews(i){
@@ -882,7 +901,7 @@ function reelOn(sec){
   const p=sec.querySelector(".rplay"); if(p.querySelector("iframe")) return;
   reelIdx=+sec.dataset.ri; sec.classList.remove("paused");
   const y=encodeURIComponent(sec.dataset.y);
-  p.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${y}?autoplay=1&mute=${reelMuted?1:0}&loop=1&playlist=${y}&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="Bande-annonce"></iframe>`;
+  p.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${y}?autoplay=1&mute=${reelMuted?1:0}&loop=1&playlist=${y}&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&cc_load_policy=1&cc_lang_pref=fr&hl=fr" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="Bande-annonce"></iframe>`;
   if(reelIdx>=reelShown.length-3) reelMore();
 }
 const reelOff=sec=>{const p=sec.querySelector(".rplay");if(p)p.innerHTML="";sec.classList.remove("paused")};
@@ -920,7 +939,7 @@ function savedTab(){
 }
 function playSaved(id){
   const x=reelSaved.find(v=>v.id===id); if(!x) return; favPh({id:x.id,t:x.t,c:x.c});
-  showDialog(`<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(x.y)}?autoplay=1&playsinline=1&rel=0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Bande-annonce"></iframe></div><h3>${esc(x.t)} · ${esc(x.l)}</h3><div class="row"><button class="on" data-ropen="${x.id}">Voir la fiche</button><button data-runsave="${x.id}">Retirer</button></div>`);
+  showDialog(`<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(x.y)}?autoplay=1&playsinline=1&rel=0&cc_load_policy=1&cc_lang_pref=fr&hl=fr" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Bande-annonce"></iframe></div><h3>${esc(x.t)} · ${esc(x.l)}</h3><div class="row"><button class="on" data-ropen="${x.id}">Voir la fiche</button><button data-runsave="${x.id}">Retirer</button></div>`);
 }
 
 /* ---------- Classement par année ---------- */
@@ -962,21 +981,29 @@ async function fbInit(){
     const r=await fetch("firebase-config.json?t="+Date.now(),{cache:"no-store"});
     if(!r.ok) throw 0;
     fbCfg=await r.json(); if(!fbCfg.apiKey||!fbCfg.projectId) throw 0;
-  }catch(e){fbCfg=null;fbErr="off";if(tab==="me")profile();return null}
+  }catch(e){fbCfg=null;fbErr="off";gateHide();if(tab==="me")profile();return null}
   updateMsgBtn();
   try{
     const [A,U,S]=await Promise.all([import(FBU+"firebase-app.js"),import(FBU+"firebase-auth.js"),import(FBU+"firebase-firestore.js")]);
     const app=A.initializeApp({apiKey:fbCfg.apiKey,authDomain:fbCfg.authDomain,projectId:fbCfg.projectId,appId:fbCfg.appId});
     fb={A,U,S,auth:U.getAuth(app),db:S.getFirestore(app)};
     U.onAuthStateChanged(fb.auth,onAuth);
-  }catch(e){fbErr="load";acctReady=true;if(tab==="me")profile()}
+  }catch(e){fbErr="load";acctReady=true;if(!acctFlag())gateForm("Connexion internet nécessaire pour te connecter. Vérifie ta connexion puis touche Réessayer.",true);if(tab==="me")profile()}
   return fb;
 }
 async function onAuth(u){
   acct=u||null; acctReady=true; following=new Map(); followers=[];
   unsubs.forEach(f=>{try{f()}catch(e){}}); unsubs=[]; anns=[];myMsgs=[];chats=[];thread=[];threadUid="";
   if(threadUnsub){try{threadUnsub()}catch(e){}threadUnsub=null}
-  if(acct){await syncNow(); listen(); publishProfile()}
+  if(acct){
+    try{localStorage.setItem("kiroku.acctOk",acct.uid)}catch(e){}
+    gateHide(); await syncNow();
+    if(!prof.name){prof={...prof,name:((acct.email||"").split("@")[0]||"Fan d'anime").slice(0,24),t:Date.now()};write("kiroku.profile",prof);applyProfile()}
+    listen(); publishProfile(); syncNow();
+  }else{
+    try{localStorage.removeItem("kiroku.acctOk")}catch(e){}
+    if(fbCfg) gateForm();
+  }
   updateMsgBtn(); if(tab==="me") profile(); else if(tab==="msg") msgTab();
 }
 const replacer=(k,v)=>k==="coverImage"&&v&&typeof v.large==="string"&&v.large.startsWith("data:")&&v.large.length>40000?{large:""}:v;
@@ -999,6 +1026,7 @@ async function syncNow(){
       const d=snap.data(); let rl={},rt={};
       try{rl=JSON.parse(d.list||"{}");rt=JSON.parse(d.tomb||"{}")}catch(e){}
       mergeRemote(rl,rt); save();
+      try{const rp=d.prof?JSON.parse(d.prof):null; if(rp&&(!prof.name||(+rp.t||0)>(+prof.t||0))){prof={...prof,name:String(rp.name||prof.name||"").slice(0,24),color:Object.values(COLOR_CHOICES).includes(rp.color)?rp.color:prof.color,photoSm:okUrl(rp.photoSm)?rp.photoSm:prof.photoSm,photo:prof.photo||(okUrl(rp.photoSm)?rp.photoSm:""),t:+rp.t||0};write("kiroku.profile",prof);applyProfile()}}catch(e){}
       try{
         if((+d.reelT||0)>reelT){const rr=JSON.parse(d.reels||"[]");reelSaved=rr.filter(x=>x&&Number.isInteger(x.id)&&/^[\w-]{6,20}$/.test(x.y||"")).slice(0,200).map(x=>({id:x.id,t:String(x.t||"").slice(0,120),y:x.y,l:String(x.l||"VO").slice(0,8),c:/^https:\/\//.test(x.c||"")?x.c:""}));reelT=+d.reelT;write("kiroku.reels",reelSaved);write("kiroku.reelT",reelT)}
         if((+d.favT||0)>favT){const ff=JSON.parse(d.fav||"[]");fav=ff.filter(x=>x&&Number.isInteger(x.id)&&x.t).slice(0,10).map(x=>({id:x.id,t:String(x.t).slice(0,120),c:/^https:\/\//.test(x.c||"")?x.c:""}));favT=+d.favT;write("kiroku.top10",fav);write("kiroku.favT",favT)}
@@ -1006,7 +1034,7 @@ async function syncNow(){
     }
     const body=JSON.stringify(list,replacer);
     if(body.length>900000){const e=new Error("big");e.kiroku="Ta liste est trop volumineuse pour être synchronisée.";throw e}
-    await S.setDoc(ref,{list:body,tomb:JSON.stringify(tomb),reels:JSON.stringify(reelSaved.slice(0,200)),reelT,fav:JSON.stringify(fav),favT,updated:Date.now(),email:acct.email||""});
+    await S.setDoc(ref,{list:body,tomb:JSON.stringify(tomb),prof:JSON.stringify({name:prof.name||"",color:prof.color||"",photoSm:okUrl(prof.photoSm)?prof.photoSm:"",t:+prof.t||0}),reels:JSON.stringify(reelSaved.slice(0,200)),reelT,fav:JSON.stringify(fav),favT,updated:Date.now(),email:acct.email||""});
     syncInfo={t:Date.now(),ok:true};
   }catch(e){syncInfo={t:Date.now(),ok:false,err:fbError(e)}}
   write("kiroku.syncinfo",syncInfo); syncing=false;
@@ -1123,13 +1151,26 @@ async function openUser(uid){
     $("#dlg").dataset.uview=uid;
   }catch(e){showDialog(`<p class="msg">${esc(fbError(e))}</p>`)}
 }
+const peopleHtml=docs=>docs.filter(d=>d.id!==acct?.uid&&d.data().name).map(d=>{const p=d.data();return `<div class="line who" data-user="${esc(d.id)}">${avatarOf(p)}<div class="txt"><b>${esc(p.name)}</b>${following.has(d.id)?` <span class="tag ok">abonné</span>`:""}</div></div>`}).join("");
 async function userSearch(){
-  const q=$("#uq")?.value.trim().toLowerCase(), box=$("#ures"); if(!q||!box) return;
-  box.innerHTML=`<p class="msg">Recherche…</p>`;
+  const raw=$("#uq")?.value.trim(), q=(raw||"").toLowerCase(), box=$("#ures"); if(!box||!fb||!acct) return;
+  if(!q) return userRecent();
+  const my=++usTok; box.innerHTML=`<p class="msg">Recherche…</p>`;
   try{
-    const S=fb.S, r=await S.getDocs(S.query(S.collection(fb.db,"profiles"),S.where("nameLower","==",q),S.limit(10)));
-    box.innerHTML=r.docs.length?r.docs.map(d=>{const p=d.data();return `<div class="line who" data-user="${esc(d.id)}">${avatarOf(p)}<div class="txt"><b>${esc(p.name)}</b></div></div>`}).join(""):`<p class="msg">Personne avec ce pseudo exact.</p>`;
+    const S=fb.S, r=await S.getDocs(S.query(S.collection(fb.db,"profiles"),S.where("nameLower",">=",q),S.where("nameLower","<",q+"\uf8ff"),S.limit(20)));
+    if(my!==usTok||!$("#ures")) return;
+    const h=peopleHtml(r.docs);
+    box.innerHTML=h||`<p class="msg">Aucun pseudo ne commence par « ${esc(raw)} ». Vérifie l'orthographe : la personne doit avoir créé son compte et choisi un pseudo.</p>`;
   }catch(e){box.innerHTML=`<p class="msg">${esc(fbError(e))}</p>`}
+}
+let usTok=0;
+async function userRecent(){
+  const box=$("#ures"); if(!box||!fb||!acct) return; const my=++usTok;
+  try{
+    const S=fb.S, r=await S.getDocs(S.query(S.collection(fb.db,"profiles"),S.orderBy("updated","desc"),S.limit(15)));
+    if(my!==usTok||!$("#ures")||$("#uq")?.value.trim()) return;
+    const h=peopleHtml(r.docs); box.innerHTML=h?`<h3>Personnes récemment inscrites</h3>${h}`:"";
+  }catch(e){}
 }
 function folist(kind){
   const L=kind==="followers"?followers.map(f=>[f.from,f.fromName]):[...following.entries()];
@@ -1162,7 +1203,7 @@ async function accAction(kind){
       say("Création du compte…"); await fb.U.createUserWithEmailAndPassword(fb.auth,em,pw);
     }else if(kind==="in"){say("Connexion…");await fb.U.signInWithEmailAndPassword(fb.auth,em,pw)}
     else if(kind==="reset"){if(!em){say("Écris d'abord ton adresse e-mail.");return}await fb.U.sendPasswordResetEmail(fb.auth,em);say("E-mail de réinitialisation envoyé.")}
-    else if(kind==="out"){await fb.U.signOut(fb.auth)}
+    else if(kind==="out"){await doSignOut()}
     else if(kind==="sync"){say("Synchronisation…");await syncNow();profile()}
     else if(kind==="del"){
       if(!confirm("Supprimer ton compte, ta liste en ligne et tes messages ? Ta liste reste sur ce téléphone.")) return;
@@ -1175,6 +1216,52 @@ async function accAction(kind){
     }
   }catch(e){say(fbError(e))}
 }
+
+/* ---------- Écran de connexion obligatoire ---------- */
+const acctFlag=()=>{try{return !!localStorage.getItem("kiroku.acctOk")}catch(e){return false}};
+let gateMode="new";
+function gateShow(h){const g=$("#gate");g.innerHTML=h;g.hidden=false;document.body.classList.add("gated")}
+function gateHide(){const g=$("#gate");if(g){g.hidden=true;g.innerHTML=""}document.body.classList.remove("gated")}
+function gateForm(msg,retry){
+  if(retry) return gateShow(`<div class="gbox"><div class="glogo">記 Kiro<span>ku</span></div><p class="msg">${esc(msg)}</p><button class="on" data-gate="reload">Réessayer</button></div>`);
+  const nw=gateMode==="new";
+  gateShow(`<div class="gbox"><div class="glogo">記 Kiro<span>ku</span></div><h2>${nw?"Crée ton compte":"Connexion"}</h2>
+  <p class="mut" style="text-align:center">${nw?"Un compte est nécessaire : ta liste est enregistrée dessus et tu la retrouves sur tous tes appareils.":"Reconnecte-toi pour retrouver ta liste."}</p>
+  ${nw?`<input id="gname" type="text" maxlength="24" autocomplete="nickname" placeholder="Pseudo (visible par les autres)" aria-label="Pseudo">`:""}
+  <input id="gmail" type="email" autocomplete="email" autocapitalize="none" placeholder="Adresse e-mail" aria-label="Adresse e-mail">
+  <input id="gpw" type="password" autocomplete="${nw?"new-password":"current-password"}" placeholder="Mot de passe (6 caractères minimum)" aria-label="Mot de passe">
+  ${nw?`<label class="mut" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="gok" style="width:auto;margin-top:4px"> J'accepte que mon e-mail, ma liste et mes messages soient enregistrés en ligne (Google Firebase). Je peux tout supprimer depuis mon profil.</label>`:""}
+  <button class="on" data-gate="go">${nw?"Créer mon compte":"Se connecter"}</button>
+  <button data-gate="switch">${nw?"J'ai déjà un compte":"Je n'ai pas de compte"}</button>
+  ${nw?"":`<button data-gate="reset">Mot de passe oublié</button>`}
+  <p id="gmsg" class="msg" role="status">${esc(msg||"")}</p></div>`);
+}
+async function gateAction(kind){
+  const say=t=>{const o=$("#gmsg");if(o)o.textContent=t};
+  if(kind==="reload"){location.reload();return}
+  if(kind==="switch"){gateMode=gateMode==="new"?"in":"new";gateForm();return}
+  if(!fb){say("Connexion au service en cours, réessaie dans un instant.");return}
+  const em=$("#gmail").value.trim(), pw=$("#gpw").value;
+  try{
+    if(kind==="reset"){if(!em){say("Écris d'abord ton adresse e-mail.");return}await fb.U.sendPasswordResetEmail(fb.auth,em);say("E-mail de réinitialisation envoyé.");return}
+    if(gateMode==="new"){
+      const nm=$("#gname").value.trim().slice(0,24);
+      if(nm.length<2){say("Choisis un pseudo (2 caractères minimum).");return}
+      if(!$("#gok").checked){say("Coche la case pour accepter l'enregistrement de tes données.");return}
+      say("Création du compte…"); prof={...prof,name:nm,t:Date.now()}; write("kiroku.profile",prof); applyProfile();
+      await fb.U.createUserWithEmailAndPassword(fb.auth,em,pw);
+    }else{say("Connexion…");await fb.U.signInWithEmailAndPassword(fb.auth,em,pw)}
+  }catch(e){say(fbError(e))}
+}
+// déconnexion : la liste est d'abord envoyée au compte, puis effacée de cet appareil
+function wipeLocal(){["kiroku.v1","kiroku.tomb","kiroku.reels","kiroku.reelT","kiroku.reelseen","kiroku.top10","kiroku.favT","kiroku.rank","kiroku.notifs","kiroku.nseen","kiroku.eplog","kiroku.recapwk","kiroku.profile","kiroku.syncinfo","kiroku.msgseen","kiroku.annseen","kiroku.folseen","kiroku.seeded","kiroku.groups2","kiroku.sagas2","kiroku.items2","kiroku.acctOk"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}})}
+async function doSignOut(){
+  const say=t=>{const o=$("#accmsg");if(o)o.textContent=t};
+  say("Envoi de ta liste au compte…"); clearTimeout(pushT); syncing=false; await syncNow();
+  if(!syncInfo.ok&&!confirm("La synchronisation a échoué : tu risques de perdre ta liste en te déconnectant. Te déconnecter quand même ?")){say("");return}
+  await fb.U.signOut(fb.auth); wipeLocal(); location.reload();
+}
+if(!acctFlag()) gateShow(`<div class="gbox"><div class="glogo">記 Kiro<span>ku</span></div><p class="msg">Chargement…</p></div>`);
 setTimeout(fbInit,150);
 
 /* ---------- Profil ---------- */
@@ -1193,7 +1280,7 @@ function profileForm(){
   <label>Couleur de l'appli</label><div class="colors">${Object.entries(COLOR_CHOICES).map(([n,c])=>`<button data-color="${c}" aria-label="${n}" class="${(draft.color||"#ffb547")===c?"sel":""}" style="background:${c}"></button>`).join("")}</div>
   <div class="row"><button class="on" data-psave>Enregistrer</button></div>`);
 }
-function profileSave(){draft.name=$("#pname").value.trim();prof=draft;write("kiroku.profile",prof);applyProfile();queueProfile();$("#dlg").close()}
+function profileSave(){draft.name=$("#pname").value.trim();draft.t=Date.now();prof=draft;queueSync();write("kiroku.profile",prof);applyProfile();queueProfile();$("#dlg").close()}
 
 /* ---------- Studio d'animation ---------- */
 let st=null;
@@ -1301,10 +1388,17 @@ function bulkAdd(){
 }
 
 const ICONS={reels:"M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zM10 9l5 3-5 3z",rank:"M8 4h8v5a4 4 0 01-8 0zM8 6H4v1a3 3 0 003 3M16 6h4v1a3 3 0 01-3 3M12 13v4M8 20h8M10 17h4",home:"M4 11l8-7 8 7v9h-5v-6H9v6H4z",explore:"M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5",list:"M6 4h12v17l-6-4-6 4z",cal:"M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",me:"M12 4a4 4 0 100 8 4 4 0 000-8zM5 21c0-4 3-6 7-6s7 2 7 6"};
+const LIB=["list","cal","rank"];
+function libSeg(){
+  let e=$("#libseg"); if(!e){e=document.createElement("div");e.id="libseg";e.className="seg";$("#main").before(e)}
+  e.hidden=!LIB.includes(tab);
+  e.innerHTML=[["list","Ma liste"],["cal","Agenda"],["rank","Classement"]].map(([k,l])=>`<button data-tab="${k}" class="${tab===k?"on":""}">${l}</button>`).join("");
+}
 async function render(){
   const my=++token;
   if(tab!=="reels"&&reelObs){reelObs.disconnect();reelObs=null}
-  $("#nav").innerHTML=[["home","Accueil"],["explore","Explorer"],["reels","Trailers"],["list","Biblio."],["cal","Agenda"],["rank","Classement"],["me","Profil"]].map(([k,l])=>`<button data-tab="${k}" class="${tab===k?"on":""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>${l}</button>`).join("");
+  $("#nav").innerHTML=[["home","Accueil"],["explore","Explorer"],["reels","Trailers"],["list","Biblio"],["me","Profil"]].map(([k,l])=>`<button data-tab="${k}" class="${tab===k||(k==="list"&&LIB.includes(tab))?"on":""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>${l}</button>`).join("");
+  libSeg();
   try{
     if(tab==="home") home();
     else if(tab==="explore") explore();
@@ -1402,7 +1496,7 @@ function drawSheet(){
 /* ---------- Événements ---------- */
 function keepScroll(fn){const y=$("#dlg").scrollTop;fn();$("#dlg").scrollTop=y}
 document.addEventListener("click",ev=>{
-  const t=ev.target.closest("[data-inc],[data-open],[data-tab],[data-filter],[data-format],[data-more],[data-retry],[data-close],[data-ep],[data-showmore],[data-franchise],[data-export],[data-import],[data-sect],[data-agenda],[data-manual],[data-medit],[data-msave],[data-bulk],[data-bsearch],[data-badd],[data-install],[data-studio],[data-smore],[data-pedit],[data-psave],[data-color],[data-trailer],[data-ftog],[data-ryear],[data-rup],[data-rdown],[data-rnote],[data-sheetretry],[data-meview],[data-rsound],[data-rsave],[data-rtap],[data-rsheet],[data-rretry],[data-rplay],[data-runsave],[data-ropen],[data-retrysyn],[data-chars],[data-charsback],[data-topfav],[data-fup],[data-fdown],[data-fdel],[data-favadd],[data-favpick],[data-nf],[data-ndel],[data-nclear],[data-news],[data-follow],[data-usearch],[data-user],[data-folist],[data-acc],[data-chat],[data-chatback],[data-send],[data-annsend],[data-anndel]");
+  const t=ev.target.closest("[data-inc],[data-open],[data-tab],[data-filter],[data-format],[data-more],[data-retry],[data-close],[data-ep],[data-showmore],[data-franchise],[data-export],[data-import],[data-sect],[data-agenda],[data-manual],[data-medit],[data-msave],[data-bulk],[data-bsearch],[data-badd],[data-install],[data-studio],[data-smore],[data-pedit],[data-psave],[data-color],[data-trailer],[data-ftog],[data-ryear],[data-rup],[data-rdown],[data-rnote],[data-sheetretry],[data-meview],[data-rsound],[data-rsave],[data-rtap],[data-rsheet],[data-rretry],[data-rplay],[data-runsave],[data-ropen],[data-retrysyn],[data-chars],[data-charsback],[data-topfav],[data-fup],[data-fdown],[data-fdel],[data-favadd],[data-favpick],[data-nf],[data-ndel],[data-nclear],[data-news],[data-follow],[data-usearch],[data-user],[data-folist],[data-acc],[data-gate],[data-chat],[data-chatback],[data-send],[data-annsend],[data-anndel]");
   if(!t) return; const d=t.dataset;
   if("inc" in d){const e=list[d.inc];setProgress(e.m,e.p+1);render()}
   else if("open" in d) openSheet(+d.open);
@@ -1426,7 +1520,7 @@ document.addEventListener("click",ev=>{
   else if("studio" in d) openStudio(+d.studio||0,d.sname);
   
   else if("trailer" in d){const [site,id]=d.trailer.split(":");
-    $("#video").innerHTML=`<div class="video"><iframe src="${site==="youtube"?"https://www.youtube-nocookie.com/embed/":"https://www.dailymotion.com/embed/video/"}${encodeURIComponent(id)}?autoplay=1" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`}
+    $("#video").innerHTML=`<div class="video"><iframe src="${site==="youtube"?"https://www.youtube-nocookie.com/embed/":"https://www.dailymotion.com/embed/video/"}${encodeURIComponent(id)}?autoplay=1${site==="youtube"?"&cc_load_policy=1&cc_lang_pref=fr&hl=fr":""}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`}
   else if("ftog" in d){filtersOpen=!filtersOpen;$("#filters").hidden=!filtersOpen;t.classList.toggle("on",filtersOpen||!!(genre||format||sect))}
   else if("ryear" in d){rankYear=+d.ryear;rankTab()}
   else if("rup" in d) rankMove(+d.rup,-1);
@@ -1460,6 +1554,7 @@ document.addEventListener("click",ev=>{
   else if("user" in d) openUser(d.user);
   else if("folist" in d) folist(d.folist);
   else if("acc" in d) accAction(d.acc);
+  else if("gate" in d) gateAction(d.gate);
   else if("chat" in d) openThread(d.chat);
   else if("chatback" in d){threadUid="";if(threadUnsub){threadUnsub();threadUnsub=null}msgTab()}
   else if("send" in d) sendMsg();
@@ -1475,9 +1570,14 @@ document.addEventListener("click",ev=>{
   }
   else if("import" in d) $("#file").click();
 });
-let timer;
+// image d'actualité cassée : 2e essai par un relais d'images, puis pastille
+document.addEventListener("error",ev=>{const i=ev.target;if(!i||i.tagName!=="IMG"||i.dataset.nimg===undefined) return;
+  if(!i.dataset.px){i.dataset.px="1";i.referrerPolicy="no-referrer";i.src="https://images.weserv.nl/?w=480&output=jpg&url="+encodeURIComponent(i.getAttribute("src").replace(/^https?:\/\//,""))}
+  else i.replaceWith(document.createTextNode("📰"))},true);
+let timer,utimer;
 document.addEventListener("input",ev=>{
   if(ev.target.id==="libq"){libq=ev.target.value;libResults();return}
+  if(ev.target.id==="uq"){clearTimeout(utimer);utimer=setTimeout(userSearch,350);return}
   if(ev.target.id==="favq"){$("#favlist").innerHTML=favRows(favFind(ev.target.value));return}
   if(ev.target.id!=="q") return;
   clearTimeout(timer);
