@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.uid == 'hZHxjZhbSYQ3aEcEgetf6nz3IUT2'; }
+    function okText() { return request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000; }
+
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+    function friendsOf(pid) {
+      return exists(/databases/$(database)/documents/follows/$(pid.split('_')[0] + '_' + pid.split('_')[1]))
+          && exists(/databases/$(database)/documents/follows/$(pid.split('_')[1] + '_' + pid.split('_')[0]));
+    }
+    match /dms/{pid} {
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+      allow create, update: if signedIn() && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && pid.split('_').size() == 2
+        && request.resource.data.members.hasAll(pid.split('_'))
+        && friendsOf(pid);
+      allow delete: if signedIn() && request.auth.uid in resource.data.members;
+      match /messages/{mid} {
+        allow read: if signedIn() && request.auth.uid in get(/databases/$(database)/documents/dms/$(pid)).data.members;
+        allow create: if okText() && request.resource.data.from == request.auth.uid
+          && request.auth.uid in get(/databases/$(database)/documents/dms/$(pid)).data.members
+          && friendsOf(pid);
+        allow delete: if signedIn() && resource.data.from == request.auth.uid;
+      }
+    }
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+    match /follows/{fid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.from == request.auth.uid && fid == request.auth.uid + '_' + request.resource.data.to;
+      allow delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+    match /activity/{aid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid && aid.matches(request.auth.uid + '_.*');
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+    match /announcements/{aid} {
+      allow read: if signedIn();
+      allow create: if isAdmin() && okText();
+      allow delete: if isAdmin();
+    }
+  }
+}

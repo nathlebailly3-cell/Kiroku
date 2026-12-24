@@ -17,6 +17,7 @@ button{cursor:pointer;margin:8px 8px 0 0}button.on{background:#4fd1b5;border-col
 img{width:44px;height:66px;object-fit:cover;border-radius:6px}small{color:#93a1ad}
 #state{position:sticky;top:0;background:#101418;padding:6px 0;color:#ffb547}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.thumbs button{padding:0;width:46%;border:2px solid #2b343e;border-radius:10px;overflow:hidden;background:none}.thumbs img{width:100%;display:block}.panel{border:1px solid #2b343e;border-radius:12px;padding:10px;margin-top:8px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.tiles button{padding:16px 8px;line-height:1.5;font-size:15px}
 </style>
 </head>
 <body>
@@ -106,6 +107,11 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.from == request.auth.uid && fid == request.auth.uid + '_' + request.resource.data.to;
       allow delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
     }
+    match /activity/{aid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid && aid.matches(request.auth.uid + '_.*');
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
     match /announcements/{aid} {
       allow read: if signedIn();
       allow create: if isAdmin() && okText();
@@ -150,6 +156,25 @@ async function fbRules(){
   if(!/^[A-Za-z0-9]{10,}$/.test(uid)){say("Entre d'abord ton UID (visible dans Kiroku, Profil, Compte).");return}
   const t=RULES(uid), box=$("#fbrulesout"); box.value=t; box.hidden=false;
   try{await navigator.clipboard.writeText(t);say("Règles copiées. Colle-les dans Firebase, Firestore Database, Règles.")}catch(e){box.select();say("Copie le texte affiché ci-dessous.")}
+}
+
+// ---- Ambiance de l'appli (theme.json)
+const AMBS=[["none","Aucune (normal)","⚪"],["noel","Noël","🎄"],["nouvelan","Nouvel An","🎆"],["stvalentin","Saint-Valentin","💘"],["paques","Pâques","🐣"],["halloween","Halloween","🎃"],["ete","Été","🌴"],["automne","Automne","🍂"],["sakura","Printemps (sakura)","🌸"]];
+let ambSel="", ambSha=null;
+async function ambLoad(){
+  say("Chargement…"); ambSha=null; ambSel="";
+  try{const {data,sha}=await jget("theme.json");ambSha=sha;ambSel=data?.id||""}catch(e){}
+  say(""); ambForm();
+}
+function ambForm(){
+  $("#main").innerHTML=`<h2>Ambiance</h2><p><small>Choisis un décor pour tous les utilisateurs : lueur colorée et petites décorations qui tombent. « Aucune » remet l'appli normale.</small></p>
+  <div class="tiles">${AMBS.map(([k,l,e])=>`<button data-ambset="${k}" class="${(ambSel||"none")===k?"on":""}">${e}<br>${l}</button>`).join("")}</div>
+  <button class="on" data-ambpub>Publier l'ambiance</button><button data-back>Retour</button>`;
+}
+async function ambPublish(){
+  if(busy) return; busy=true; say("Publication…");
+  try{ambSha=await jput("theme.json",{id:ambSel},ambSha,"Ambiance");say("Publié ✓ Visible dans l'appli d'ici quelques minutes.")}catch(e){say("Non publié : "+errMsg(e))}
+  busy=false;
 }
 
 // ---- Soutien et contact (support.json)
@@ -255,19 +280,20 @@ async function stuDo(fn,msg){
 }
 
 // ---- Recommandations (carrousel de l'onglet Explorer)
-let rc={items:[],sha:null}, rhits=[], rcPick=-1, rcOpts=[];
-async function recoLoad(){
+let rc={items:[],sha:null}, rhits=[], rcPick=-1, rcOpts=[], rcCfg={file:"reco.json",name:"Recommandations",desc:"Elles défilent en haut de l'onglet Explorer",max:10};
+async function recoLoad(kind){
+  rcCfg=kind==="gems"?{file:"coeurs.json",name:"Coups de cœur",desc:"Ils apparaissent en bas de l'onglet Explorer, sous « Prochaine saison ». Choisis des animes sous-cotés qui méritent plus de visibilité",max:20}:{file:"reco.json",name:"Recommandations",desc:"Elles défilent en haut de l'onglet Explorer",max:10};
   say("Chargement…");
-  try{const {data,sha}=await jget("reco.json");rc={items:(data?.items||[]).slice(0,10),sha};say("");recoForm()}catch(e){say(errMsg(e))}
+  try{const {data,sha}=await jget(rcCfg.file);rc={items:(data?.items||[]).slice(0,rcCfg.max),sha};rcPick=-1;say("");recoForm()}catch(e){say(errMsg(e))}
 }
 function recoForm(){
-  $("#main").innerHTML=`<h2>Recommandations</h2><p><small>Elles défilent en haut de l'onglet Explorer (10 maximum).</small></p>
+  $("#main").innerHTML=`<h2>${rcCfg.name}</h2><p><small>${rcCfg.desc} (${rcCfg.max} maximum).</small></p>
   ${rc.items.map((x,i)=>`<div class="line">${x.img?`<img src="${esc(x.img)}" alt="">`:""}<div style="flex:1;min-width:0"><b>${esc(x.title)}</b><input data-rctext="${i}" value="${esc(x.text||"")}" placeholder="Petit texte (facultatif)" maxlength="140"><button data-rcimg="${i}">${rcPick===i?"Fermer":"Changer l'image de fond"}</button>
     ${rcPick===i?`<div class="panel"><small>Choisis l'image de fond de cette recommandation :</small>
       ${rcOpts.length?`<div class="thumbs">${rcOpts.map((u,k)=>`<button data-rcsrc="${i}:${k}"><img src="${esc(u)}" alt="Image ${k+1}"></button>`).join("")}</div>`:"<p><small>Aucune image AniList trouvée.</small></p>"}
       <label>Depuis ton téléphone</label><input type="file" accept="image/*" data-rcfile="${i}">
-      <label>Ou un lien d'image (https://…)</label><input data-rclink="${i}" autocapitalize="none" placeholder="https://…"><button data-rclinkok="${i}">Utiliser ce lien</button></div>`:""}</div><div><button data-rcup="${i}">▲</button><button data-rcdown="${i}">▼</button><button data-rcdel="${i}">✕</button></div></div>`).join("")||"<p>Aucune recommandation pour le moment.</p>"}
-  <button class="on" data-rcpub>Publier les recommandations</button>
+      <label>Ou un lien d'image (https://…)</label><input data-rclink="${i}" autocapitalize="none" placeholder="https://…"><button data-rclinkok="${i}">Utiliser ce lien</button></div>`:""}</div><div><button data-rcup="${i}">▲</button><button data-rcdown="${i}">▼</button><button data-rcdel="${i}">✕</button></div></div>`).join("")||"<p>Rien pour le moment.</p>"}
+  <button class="on" data-rcpub>Publier : ${rcCfg.name}</button>
   <h2>Ajouter un anime</h2><input id="rq" placeholder="Titre d'un anime"><button data-rcgo>Chercher sur AniList</button><div id="rhits"></div>
   <h3>Mes fiches</h3>${animes.filter(a=>a.id<0).map(a=>`<div class="line"><div><b>${esc(a.title)}</b></div><button data-rcmine="${a.id}">Ajouter</button></div>`).join("")||"<p><small>Tu n'as pas encore créé de fiche.</small></p>"}
   <button data-back>Retour</button>`;
@@ -303,13 +329,13 @@ async function rcSearch(){
   }catch(e){say("Recherche impossible pour le moment.")}
 }
 function rcAdd(item){
-  if(rc.items.length>=10){say("10 recommandations maximum : retire-en une d'abord.");return}
+  if(rc.items.length>=rcCfg.max){say(rcCfg.max+" maximum : retire-en un d'abord.");return}
   if(rc.items.some(x=>x.id===item.id)){say("Déjà dans la liste.");return}
   rc.items.push(item); recoForm(); say("Ajouté. Pense à publier.");
 }
 async function rcPublish(){
   if(busy) return; busy=true; say("Publication…");
-  try{rc.sha=await jput("reco.json",{items:rc.items},rc.sha,"Recommandations");say("Publié ✓ Visible dans l'appli d'ici quelques minutes.")}catch(e){say("Non publié : "+errMsg(e))}
+  try{rc.sha=await jput(rcCfg.file,{items:rc.items},rc.sha,rcCfg.name);say("Publié ✓ Visible dans l'appli d'ici quelques minutes.")}catch(e){say("Non publié : "+errMsg(e))}
   busy=false;
 }
 
@@ -323,7 +349,7 @@ function login(){
   <p><small>La clé reste sur cet appareil. Ne la partage jamais.</small></p><button class="on" data-login>Se connecter</button>`;
 }
 function home(){
-  $("#main").innerHTML=`<button class="on" data-new>＋ Créer un anime</button><button data-ani>Corriger un anime existant</button><button data-reco>Recommandations</button><button data-stu>Répertoire des studios</button><button data-fbcfg>Comptes et messages</button><button data-newsm>Actualités</button><button data-sup>Soutien et contact</button>
+  $("#main").innerHTML=`<button class="on" data-new>＋ Créer un anime</button><button data-ani>Corriger un anime existant</button><button data-reco>Recommandations</button><button data-stu>Répertoire des studios</button><button data-fbcfg>Comptes et messages</button><button data-newsm>Actualités</button><button data-gems>Coups de cœur</button><button data-amb>Ambiance</button><button data-sup>Soutien et contact</button>
   ${dirty?`<button class="on" data-publish>Publier maintenant</button><button data-drop>Abandonner mes changements</button>`:""}
   <h2>Mes fiches (${animes.length})</h2><input id="find" placeholder="Rechercher…"><div id="rows"></div><p><button data-logout>Se déconnecter</button></p>`;
   rows("");
@@ -395,7 +421,11 @@ document.addEventListener("click",async ev=>{
     form(animes.find(x=>x.id===m.id)||{id:m.id},o);
   }
   else if("fbcfg" in d) fbForm();
-  else if("reco" in d) recoLoad();
+  else if("reco" in d) recoLoad("reco");
+  else if("gems" in d) recoLoad("gems");
+  else if("amb" in d) ambLoad();
+  else if("ambset" in d){ambSel=d.ambset==="none"?"":d.ambset;ambForm()}
+  else if("ambpub" in d) ambPublish();
   else if("rcup" in d){const i=+d.rcup;if(i>0){[rc.items[i-1],rc.items[i]]=[rc.items[i],rc.items[i-1]];recoForm()}}
   else if("rcdown" in d){const i=+d.rcdown;if(i<rc.items.length-1){[rc.items[i+1],rc.items[i]]=[rc.items[i],rc.items[i+1]];recoForm()}}
   else if("rcdel" in d){rc.items.splice(+d.rcdel,1);recoForm()}
