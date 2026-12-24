@@ -1,0 +1,10 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kiroku, contact</title>
+<style>body{margin:0;font:16px system-ui,sans-serif;background:#14110d;color:#f4efe6;display:grid;place-items:center;min-height:100vh;padding:20px;box-sizing:border-box}main{max-width:420px;text-align:center}h1{color:#f0a030;margin:0 0 6px}a{display:block;margin:12px 0;padding:14px;border-radius:12px;background:#f0a030;color:#1a1208;text-decoration:none;font-weight:700}a.d{background:#e0245e;color:#fff}p{color:#b9b09f}</style></head><body><main>
+<h1>Kiroku</h1><p id="t">Suivi d'animes en français.</p><div id="l"></div><a href="index.html" style="background:#2a241c;color:#f4efe6">Ouvrir l'application</a></main>
+<script>
+fetch("support.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;
+const l=document.getElementById("l"),add=(h,t,c)=>{if(!h)return;const a=document.createElement("a");a.href=h;a.textContent=t;a.rel="noopener";if(c)a.className=c;l.appendChild(a)};
+if(j.text)document.getElementById("t").textContent=j.text;
+if(/^https:\/\//.test(j.contact||"")||/^mailto:/.test(j.contact||""))add(j.contact,"Me contacter");
+if(/^https:\/\//.test(j.donate||""))add(j.donate,"\u2764 "+(j.dlabel||"Faire un don"),"d")}).catch(()=>{});
+</script></body></html>

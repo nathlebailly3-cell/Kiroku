@@ -152,6 +152,36 @@ async function fbRules(){
   try{await navigator.clipboard.writeText(t);say("Règles copiées. Colle-les dans Firebase, Firestore Database, Règles.")}catch(e){box.select();say("Copie le texte affiché ci-dessous.")}
 }
 
+// ---- Soutien et contact (support.json)
+let supSha=null, supData={};
+async function supLoad(){
+  say("Chargement…"); supSha=null; supData={};
+  try{
+    supSha=(await(await gh("application/vnd.github.object+json",{},"support.json")).json()).sha;
+    supData=await(await gh("application/vnd.github.raw+json",{},"support.json")).json();
+  }catch(e){}
+  say(""); supForm();
+}
+function supForm(){
+  $("#main").innerHTML=`<h2>Soutien et contact</h2><p><small>Ces liens apparaissent dans l'onglet Profil de l'appli. Laisse un champ vide pour ne pas l'afficher.</small></p>
+  <label for="sdon">Lien de don (https://… : Ko-fi, PayPal.me, Tipeee, Buy Me a Coffee…)</label><input id="sdon" autocapitalize="none" value="${esc(supData.donate||"")}">
+  <label for="sdl">Texte du bouton de don</label><input id="sdl" maxlength="40" value="${esc(supData.dlabel||"Faire un don")}">
+  <label for="scon">Lien de contact (https://… ou mailto:ton@mail.com)</label><input id="scon" autocapitalize="none" value="${esc(supData.contact||"")}">
+  <label for="stxt">Petit message (facultatif)</label><textarea id="stxt" rows="3" maxlength="300">${esc(supData.text||"")}</textarea>
+  <button class="on" data-supsave>Enregistrer et publier</button><button data-back>Retour</button>`;
+}
+async function supSave(){
+  const donate=$("#sdon").value.trim(), contact=$("#scon").value.trim();
+  if(donate&&!/^https:\/\//.test(donate)){say("Le lien de don doit commencer par https://");return}
+  if(contact&&!/^(https:\/\/|mailto:)/.test(contact)){say("Le contact doit commencer par https:// ou mailto:");return}
+  supData={donate,dlabel:$("#sdl").value.trim()||"Faire un don",contact,text:$("#stxt").value.trim()};
+  busy=true; say("Publication…");
+  try{
+    const r=await(await gh("application/vnd.github+json",{method:"PUT",body:JSON.stringify({message:"Soutien et contact",content:b64(JSON.stringify(supData)),...(supSha?{sha:supSha}:{})})},"support.json")).json();
+    supSha=r.content.sha; say("Publié ✓ Visible dans l'appli d'ici quelques minutes."); busy=false;
+  }catch(e){busy=false;say("Non publié : "+(e instanceof TypeError?"pas de connexion.":e.message))}
+}
+
 // ---- Actualités (news.json)
 let newsData={feeds:[],items:[]}, newsSha=null, newsImg="";
 async function newsLoad(){
@@ -293,7 +323,7 @@ function login(){
   <p><small>La clé reste sur cet appareil. Ne la partage jamais.</small></p><button class="on" data-login>Se connecter</button>`;
 }
 function home(){
-  $("#main").innerHTML=`<button class="on" data-new>＋ Créer un anime</button><button data-ani>Corriger un anime existant</button><button data-reco>Recommandations</button><button data-stu>Répertoire des studios</button><button data-fbcfg>Comptes et messages</button><button data-newsm>Actualités</button>
+  $("#main").innerHTML=`<button class="on" data-new>＋ Créer un anime</button><button data-ani>Corriger un anime existant</button><button data-reco>Recommandations</button><button data-stu>Répertoire des studios</button><button data-fbcfg>Comptes et messages</button><button data-newsm>Actualités</button><button data-sup>Soutien et contact</button>
   ${dirty?`<button class="on" data-publish>Publier maintenant</button><button data-drop>Abandonner mes changements</button>`:""}
   <h2>Mes fiches (${animes.length})</h2><input id="find" placeholder="Rechercher…"><div id="rows"></div><p><button data-logout>Se déconnecter</button></p>`;
   rows("");
@@ -388,6 +418,8 @@ document.addEventListener("click",async ev=>{
   }
   else if("stuimport" in d){const add=[...new Set(animes.map(x=>x.studio).filter(Boolean))].filter(n=>!stuHas(n));if(!add.length){say("Rien de nouveau à reprendre.");return}stuDo(()=>{stu.names.push(...add)},"Import des studios")}
   else if("newsm" in d) newsLoad();
+  else if("sup" in d) supLoad();
+  else if("supsave" in d) supSave();
   else if("nadd" in d) newsAdd();
   else if("nfeeds" in d) newsFeeds();
   else if("ndel" in d){newsData.items=newsData.items.filter(x=>String(x.id)!==d.ndel);newsPush("Actualité supprimée")}
