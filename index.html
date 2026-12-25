@@ -591,7 +591,7 @@ async function showcase(){
   const my=++token, box=$("#res"); box.innerHTML=`<p class="msg">Chargement…</p>`; drawReco();
   const a=season(0), b=season(1), part=`media(type:ANIME,isAdult:false,sort:POPULARITY_DESC,`;
   try{
-    const r=await gql(`query($s:MediaSeason,$y:Int,$ns:MediaSeason,$ny:Int){now:Page(perPage:20){${part}season:$s,seasonYear:$y){${FL}}} next:Page(perPage:20){${part}season:$ns,seasonYear:$ny){${FL}} top:Page(perPage:10){media(type:ANIME,isAdult:false,sort:TRENDING_DESC){${FL}}}}`,{s:a.s,y:a.y,ns:b.s,ny:b.y});
+    const r=await gql(`query($s:MediaSeason,$y:Int,$ns:MediaSeason,$ny:Int){now:Page(perPage:20){${part}season:$s,seasonYear:$y){${FL}}} next:Page(perPage:20){${part}season:$ns,seasonYear:$ny){${FL}}} top:Page(perPage:10){media(type:ANIME,isAdult:false,sort:TRENDING_DESC){${FL}}}}`,{s:a.s,y:a.y,ns:b.s,ny:b.y});
     if(my!==token) return;
     const topH=r.top&&r.top.media.length?`<h2>Populaire ce mois-ci</h2><div class="strip">${r.top.media.slice(0,10).map((m,i)=>card(m,1).replace('<button class="item"','<button class="item top"').replace('<div class="cover','<span class="rkn">'+(i+1)+'</span><div class="cover')).join("")}</div>`:"";
     const base=`<h2>Cette saison</h2><div class="strip">${sagas(r.now.media).map(x=>card(x.m,x.n)).join("")}</div><h2>Prochaine saison</h2><div class="strip">${sagas(r.next.media).map(x=>card(x.m,x.n)).join("")}</div>`;
