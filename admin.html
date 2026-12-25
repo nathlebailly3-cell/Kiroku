@@ -18,10 +18,29 @@ img{width:44px;height:66px;object-fit:cover;border-radius:6px}small{color:#93a1a
 #state{position:sticky;top:0;background:#101418;padding:6px 0;color:#ffb547}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.thumbs button{padding:0;width:46%;border:2px solid #2b343e;border-radius:10px;overflow:hidden;background:none}.thumbs img{width:100%;display:block}.panel{border:1px solid #2b343e;border-radius:12px;padding:10px;margin-top:8px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.tiles button{padding:16px 8px;line-height:1.5;font-size:15px}
+
+body{background:radial-gradient(900px 400px at 50% -120px,#4fd1b522,transparent),#101418}
+h1{margin:4px 0 0;font-size:24px;letter-spacing:.3px}.sub{color:#93a1ad;margin:0 0 6px;font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.kpi{background:linear-gradient(160deg,#1c262e,#161d23);border:1px solid #2b343e;border-radius:16px;padding:14px}.kpi b{display:block;font-size:28px;line-height:1.1;color:#4fd1b5}.kpi small{display:block;margin-top:4px}
+.kpi.live b::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#4cd964;margin-right:8px;vertical-align:middle;animation:pulse 1.6s infinite}@keyframes pulse{50%{opacity:.25}}
+.gh{margin:20px 0 6px;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:#93a1ad}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;margin:0!important;padding:14px!important;border-radius:16px!important;background:#171e24!important;border:1px solid #2b343e!important;position:relative;transition:transform .12s,border-color .2s}.tile:active{transform:scale(.97)}.tile:hover{border-color:#4fd1b5!important}
+.tile .ti{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;font-size:22px;background:#4fd1b522;margin-bottom:4px}.tile b{font-size:15px}.tile small{font-size:12px;line-height:1.3}
+.tile.pri{background:linear-gradient(140deg,#4fd1b5,#2fa88f)!important;border-color:#4fd1b5!important;color:#06231e}.tile.pri small{color:#06231ecc}.tile.pri .ti{background:#ffffff40}
+.tile.warn .ti{background:#ff525233}.tile.red{border-color:#ff5252!important}
+.badge{position:absolute;top:10px;right:10px;background:#ff5252;color:#fff;border-radius:999px;font-size:12px;font-weight:700;padding:2px 8px}
+.alert{background:#ff525226;border:1px solid #ff5252;border-radius:12px;padding:10px 12px;margin:10px 0}.alert.ok{background:#4fd1b522;border-color:#4fd1b5}
+.prev{position:relative;height:230px;border-radius:16px;overflow:hidden;border:1px solid #2b343e;background:linear-gradient(#1a2330,#10151c);margin:10px 0;display:grid;place-items:center}.prev .pm{position:relative;z-index:3;font-size:22px;font-weight:700;text-shadow:0 2px 10px #000a;text-align:center;padding:0 16px}.prev .pe{position:relative;z-index:3;font-size:44px}
+.amb{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.amb button{margin:0;padding:12px 8px;line-height:1.35}.amb button small{display:block}.amb button.on,.amb button.on small{color:#06231e}
+.sw{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;margin:10px 0;background:#1a2128;border:1px solid #2b343e}.sw.on{background:#ff52522b;border-color:#ff5252}.sw .dot{width:14px;height:14px;border-radius:50%;background:#4cd964}.sw.on .dot{background:#ff5252;animation:pulse 1.2s infinite}
+.news1{display:flex;gap:10px;align-items:center;background:#1a2128;border-radius:12px;padding:10px;margin-top:8px}.news1 img{width:84px;height:52px;border-radius:8px;flex:none;background:#0006}.news1 div{flex:1;min-width:0}.news1 .nt{display:block;font-weight:600;line-height:1.25}.news1 label.pbtn{display:inline-block;margin:6px 6px 0 0;padding:7px 12px;border-radius:10px;border:1px solid #2b343e;cursor:pointer;color:#4fd1b5}
+.soclab{display:flex;align-items:center;gap:8px}.soclab i{width:10px;height:10px;border-radius:3px;display:inline-block}
 </style>
 </head>
 <body>
-<h1>記 Kiroku <span>Studio</span></h1>
+<h1>記 Kiroku <span>Studio</span></h1><p class="sub">Tableau de bord du créateur</p>
 <div id="state" role="status"></div>
 <main id="main"></main>
 <script>
@@ -35,6 +54,81 @@ const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nu
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){say("Stockage du navigateur plein ou bloqué.")}};
 let cfg=read(CFG), animes=[], sha=null, dirty=false, busy=false, edit=null, base={}, picture="", hits=[];
 const say=t=>$("#state").textContent=t;
+/* ===== Ambiances animées (moteur commun Kiroku / Studio) ===== */
+const AMBDEF={
+ noel:{name:"Noël",emoji:"🎄",msg:"Joyeux Noël !",glow:"radial-gradient(120% 50% at 50% 0%,#e5393338,transparent 70%),radial-gradient(90% 40% at 50% 100%,#2e7d3238,transparent 70%)",fx:"Neige et cadeaux qui s'ouvrent"},
+ nouvelan:{name:"Nouvel An",emoji:"🎆",msg:"Bonne année !",glow:"radial-gradient(120% 50% at 50% 0%,#ffd54f30,transparent 70%),radial-gradient(90% 40% at 50% 100%,#7c4dff30,transparent 70%)",fx:"Feux d'artifice"},
+ stvalentin:{name:"Saint-Valentin",emoji:"💘",msg:"Joyeuse Saint-Valentin !",glow:"radial-gradient(120% 55% at 50% 0%,#ff4d8d38,transparent 70%)",fx:"Cœurs qui montent"},
+ paques:{name:"Pâques",emoji:"🐣",msg:"Joyeuses Pâques !",glow:"radial-gradient(120% 50% at 50% 0%,#ffeb3b2a,transparent 70%),radial-gradient(90% 40% at 50% 100%,#8bc34a30,transparent 70%)",fx:"Œufs qui rebondissent, lapin"},
+ halloween:{name:"Halloween",emoji:"🎃",msg:"Joyeux Halloween !",glow:"radial-gradient(120% 55% at 50% 0%,#ff6d0038,transparent 70%),radial-gradient(90% 45% at 50% 100%,#6a1b9a40,transparent 70%)",fx:"Chauves-souris, fantômes, citrouilles"},
+ ete:{name:"Été",emoji:"🌴",msg:"Bon été !",glow:"radial-gradient(120% 55% at 50% 0%,#ffb30038,transparent 70%),radial-gradient(90% 40% at 50% 100%,#00acc130,transparent 70%)",fx:"Soleil, vagues et bulles"},
+ automne:{name:"Automne",emoji:"🍂",msg:"Bel automne !",glow:"radial-gradient(120% 50% at 50% 0%,#e6510038,transparent 70%)",fx:"Feuilles qui tourbillonnent"},
+ sakura:{name:"Printemps",emoji:"🌸",msg:"Bon printemps !",glow:"radial-gradient(120% 50% at 50% 0%,#f4809c38,transparent 70%)",fx:"Pétales de cerisier"}};
+const Amb=(()=>{
+  let root=null,timers=[];
+  const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)];
+  const W=()=>root?root.clientWidth||innerWidth:innerWidth, H=()=>root?root.clientHeight||innerHeight:innerHeight;
+  const el=(t,css)=>{const e=document.createElement("i");e.textContent=t;e.style.cssText="position:absolute;font-style:normal;line-height:1;will-change:transform,opacity;"+(css||"");root.appendChild(e);return e};
+  const box=css=>{const e=document.createElement("b");e.style.cssText="position:absolute;display:block;will-change:transform,opacity;"+css;root.appendChild(e);return e};
+  const go=(e,kf,o)=>{const a=e.animate(kf,{fill:"forwards",easing:"linear",...o});a.onfinish=()=>e.remove();return a};
+  const every=(ms,fn,first)=>{timers.push(setInterval(()=>{if(!document.hidden&&root)fn()},ms));if(first!=null)timers.push(setTimeout(()=>{if(root)fn()},first))};
+  const fall=(txt,o)=>{const e=el(txt,`left:${rnd(0,W())}px;top:-30px;font-size:${rnd(o.s0,o.s1)}px;opacity:${rnd(.45,.95)}`);
+    const dx=rnd(-o.sw,o.sw),h=H()+50,sw=o.swing;
+    go(e,sw?[{transform:"translate(0,0) rotate(0)"},{transform:`translate(${dx*.6}px,${h*.25}px) rotate(${o.r*.25}deg)`},{transform:`translate(${-dx*.4}px,${h*.5}px) rotate(${o.r*.5}deg)`},{transform:`translate(${dx}px,${h*.75}px) rotate(${o.r*.75}deg)`},{transform:`translate(${dx*.2}px,${h}px) rotate(${o.r}deg)`}]:[{transform:"translate(0,0) rotate(0)"},{transform:`translate(${dx}px,${h}px) rotate(${o.r}deg)`}],{duration:rnd(o.d0,o.d1),delay:o.pre?-rnd(0,o.d0):0});};
+  const burst=(x,y,list,n,spread)=>{for(let i=0;i<n;i++){const e=el(pick(list),`left:${x}px;top:${y}px;font-size:${rnd(14,24)}px`),a=rnd(0,6.283),d=rnd(spread*.4,spread);
+    go(e,[{transform:"translate(0,0) scale(.4)",opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d-40}px) scale(1.1)`,opacity:1,offset:.5},{transform:`translate(${Math.cos(a)*d*1.1}px,${Math.sin(a)*d+60}px) scale(.8)`,opacity:0}],{duration:rnd(900,1500),easing:"ease-out"})}};
+  const FX={
+   noel(){ for(let i=0;i<9;i++)fall(pick(["❄","❅","❆"]),{s0:10,s1:22,sw:60,d0:8000,d1:14000,r:200,swing:true,pre:true});
+     every(500,()=>fall(pick(["❄","❅","❆"]),{s0:10,s1:22,sw:60,d0:8000,d1:14000,r:200,swing:true}));
+     const gift=async()=>{const x=rnd(30,W()-70),y=H()*rnd(.55,.75),g=el("🎁",`left:${x}px;top:0;font-size:38px;opacity:0`);
+       const a=g.animate([{transform:"translateY(-60px)",opacity:0},{transform:`translateY(${y}px)`,opacity:1,offset:.55},{transform:`translateY(${y-34}px)`,offset:.7},{transform:`translateY(${y}px)`,offset:.82},{transform:`translateY(${y-12}px)`,offset:.92},{transform:`translateY(${y}px)`,opacity:1}],{duration:1500,fill:"forwards",easing:"ease-in"});
+       await a.finished.catch(()=>{}); if(!root)return;
+       const sh=g.animate([{transform:`translateY(${y}px) rotate(0)`},{transform:`translateY(${y}px) rotate(-14deg)`},{transform:`translateY(${y}px) rotate(14deg)`},{transform:`translateY(${y}px) rotate(-14deg)`},{transform:`translateY(${y}px) rotate(14deg)`},{transform:`translateY(${y}px) rotate(0) scale(1.25)`}],{duration:900,fill:"forwards"});
+       await sh.finished.catch(()=>{}); if(!root)return;
+       g.textContent="🎊"; burst(x+18,y+20,["🎉","✨","⭐","🎊","🎄","❤️"],16,150);
+       g.animate([{transform:`translateY(${y}px) scale(1.25)`,opacity:1},{transform:`translateY(${y-30}px) scale(1.5)`,opacity:0}],{duration:900,fill:"forwards"}).onfinish=()=>g.remove()};
+     every(9000,gift,1200)},
+   nouvelan(){ const fw=()=>{const x=rnd(40,W()-40),y=rnd(H()*.12,H()*.5),h=rnd(0,360),n=24;
+       const f=box(`left:${x}px;top:${y}px;width:14px;height:14px;margin:-7px;border-radius:50%;background:hsl(${h} 100% 70%);box-shadow:0 0 22px 8px hsl(${h} 100% 60%)`);go(f,[{transform:"scale(.2)",opacity:1},{transform:"scale(2.4)",opacity:0}],{duration:450});
+       for(let i=0;i<n;i++){const p=box(`left:${x}px;top:${y}px;width:5px;height:5px;margin:-2px;border-radius:50%;background:hsl(${h+rnd(-30,30)} 100% ${rnd(60,80)}%);box-shadow:0 0 8px hsl(${h} 100% 65%)`),a=i/n*6.283,d=rnd(60,120);
+         go(p,[{transform:"translate(0,0)",opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px)`,opacity:1,offset:.6},{transform:`translate(${Math.cos(a)*d*1.05}px,${Math.sin(a)*d+50}px)`,opacity:0}],{duration:rnd(1100,1600),easing:"ease-out"})}};
+     every(1500,fw,300); every(700,()=>fall("✨",{s0:10,s1:16,sw:30,d0:6000,d1:10000,r:60,swing:true}))},
+   stvalentin(){ const heart=pre=>{const e=el(pick(["❤","💗","💕","💖","🌹"]),`left:${rnd(0,W())}px;top:${H()}px;font-size:${rnd(14,32)}px;opacity:0`),dx=rnd(-50,50);
+       go(e,[{transform:"translate(0,0) scale(.6)",opacity:0},{transform:`translate(${dx}px,${-H()*.25}px) scale(1)`,opacity:.9,offset:.2},{transform:`translate(${-dx}px,${-H()*.55}px) scale(1.15)`,opacity:.8,offset:.5},{transform:`translate(${dx*.5}px,${-H()*.8}px) scale(1)`,opacity:.7,offset:.8},{transform:`translate(0,${-H()-60}px) scale(.9)`,opacity:0}],{duration:rnd(6000,10000),delay:pre?-rnd(0,6000):0})};
+     for(let i=0;i<8;i++)heart(true); every(600,()=>heart(false))},
+   paques(){ for(let i=0;i<8;i++)fall(pick(["🌷","🌼"]),{s0:12,s1:20,sw:40,d0:9000,d1:14000,r:120,swing:true,pre:true});
+     every(1800,()=>fall(pick(["🌷","🌼","🥚"]),{s0:12,s1:20,sw:40,d0:9000,d1:14000,r:120,swing:true}));
+     const hop=(t,size,dur,n)=>{const e=el(t,`left:0;top:${H()-size-14}px;font-size:${size}px`),w=W()+size*2,kf=[];const ltr=Math.random()<.5;
+       for(let i=0;i<=n*2;i++){const x=ltr?-size+w*i/(n*2):w-size-w*i/(n*2);kf.push({transform:`translate(${x}px,${i%2?-rnd(40,70):0}px) rotate(${i%2?-12:8}deg)`,easing:i%2?"ease-out":"ease-in"})}
+       go(e,kf,{duration:dur})};
+     every(5000,()=>hop(pick(["🥚","🐣","🐥"]),30,6500,7),800); every(13000,()=>hop("🐰",42,9000,6),4000)},
+   halloween(){ [["🎃","left:6px"],["🎃","right:6px"]].forEach(([t,s])=>{const p=el(t,s+";bottom:62px;font-size:34px;filter:drop-shadow(0 0 12px #ff8a00)");p.animate([{filter:"drop-shadow(0 0 4px #ff8a00)",transform:"scale(1)"},{filter:"drop-shadow(0 0 18px #ffb300)",transform:"scale(1.1)"}],{duration:1400,iterations:Infinity,direction:"alternate",easing:"ease-in-out"})});
+     const bat=()=>{const ltr=Math.random()<.5,y=rnd(H()*.08,H()*.5),w=W()+80,kf=[];for(let i=0;i<=10;i++){const x=ltr?-40+w*i/10:W()+40-w*i/10;kf.push({transform:`translate(${x}px,${y+Math.sin(i*1.3)*40}px) scaleX(${ltr?-1:1}) scaleY(${i%2?.55:1})`})}
+       go(el("🦇",`left:0;top:0;font-size:${rnd(20,32)}px;opacity:.9`),kf,{duration:rnd(4500,7000)})};
+     const ghost=()=>{const x=rnd(20,W()-50),e=el("👻",`left:${x}px;top:${H()}px;font-size:${rnd(28,40)}px;opacity:0`);
+       go(e,[{transform:"translate(0,0)",opacity:0},{transform:`translate(30px,${-H()*.25}px)`,opacity:.7,offset:.25},{transform:`translate(-30px,${-H()*.5}px)`,opacity:.7,offset:.6},{transform:`translate(20px,${-H()*.8}px)`,opacity:0}],{duration:9000,easing:"ease-in-out"})};
+     every(2800,bat,500); every(5500,ghost,1500)},
+   ete(){ const sun=el("☀️","right:10px;top:8px;font-size:44px;filter:drop-shadow(0 0 16px #ffb300)");sun.animate([{transform:"rotate(0)"},{transform:"rotate(360deg)"}],{duration:24000,iterations:Infinity,easing:"linear"});
+     const wv=box("left:0;right:0;bottom:0;height:34px;opacity:.55;background:repeating-radial-gradient(circle at 20px 38px,transparent 0 14px,#29b6f6aa 15px 17px,transparent 18px 28px) 0 0/40px 34px");wv.animate([{backgroundPositionX:"0px"},{backgroundPositionX:"80px"}],{duration:3200,iterations:Infinity,easing:"linear"});
+     const bub=()=>{const s=rnd(6,16),e=box(`left:${rnd(0,W())}px;top:${H()}px;width:${s}px;height:${s}px;border-radius:50%;border:1.5px solid #bfefffcc;background:#ffffff22`);go(e,[{transform:"translate(0,0)",opacity:.9},{transform:`translate(${rnd(-30,30)}px,${-H()*.9}px)`,opacity:0}],{duration:rnd(6000,10000)})};
+     for(let i=0;i<6;i++)bub(); every(800,bub); every(7000,()=>fall(pick(["🍉","🌴","🏐","🍦"]),{s0:20,s1:28,sw:20,d0:7000,d1:10000,r:140,swing:false}),2000)},
+   automne(){ const leaf=pre=>fall(pick(["🍂","🍁","🍂","🍃"]),{s0:16,s1:30,sw:110,d0:7000,d1:12000,r:540,swing:true,pre});
+     for(let i=0;i<9;i++)leaf(true); every(650,()=>leaf(false)); every(11000,()=>fall("🍄",{s0:22,s1:26,sw:10,d0:6000,d1:8000,r:20,swing:false}),3000)},
+   sakura(){ const petal=pre=>{const s=rnd(8,15),e=box(`left:${rnd(-40,W())}px;top:-20px;width:${s}px;height:${s*.7}px;border-radius:100% 0 100% 0;background:linear-gradient(135deg,#ffc1d6,#ff8fb3);opacity:${rnd(.6,.95)}`),dx=rnd(80,220),h=H()+40;
+       go(e,[{transform:"translate(0,0) rotate(0)"},{transform:`translate(${dx*.3}px,${h*.3}px) rotate(160deg) rotateX(50deg)`},{transform:`translate(${dx*.5}px,${h*.55}px) rotate(300deg) rotateX(-20deg)`},{transform:`translate(${dx*.8}px,${h*.8}px) rotate(480deg) rotateX(60deg)`},{transform:`translate(${dx}px,${h}px) rotate(640deg)`}],{duration:rnd(7000,12000),delay:pre?-rnd(0,7000):0})};
+     for(let i=0;i<12;i++)petal(true); every(450,()=>petal(false)); every(8000,()=>fall("🌸",{s0:18,s1:26,sw:90,d0:8000,d1:11000,r:300,swing:true}),1500)}
+  };
+  return{
+    stop(){timers.forEach(t=>{clearInterval(t);clearTimeout(t)});timers=[];if(root){root.remove();root=null}},
+    start(id,host,o){this.stop();const d=AMBDEF[id];if(!d||!host)return;
+      root=document.createElement("div");root.className="ambfx";root.setAttribute("aria-hidden","true");
+      root.style.cssText=(o&&o.fixed?"position:fixed;z-index:2;":"position:absolute;z-index:1;")+"inset:0;pointer-events:none;overflow:hidden;background:"+d.glow;
+      host.appendChild(root);
+      if(matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+      try{FX[id]&&FX[id]()}catch(e){}}
+  };
+})();
+
 
 async function gh(accept,opts={},path="catalogue.json"){
   const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path}`,
@@ -50,7 +144,7 @@ async function connect(){
   const d=read(DRAFT);
   if(d?.dirty&&d.repo===cfg.owner+"/"+cfg.repo){animes=d.animes;sha=d.sha;dirty=true;say("Des changements ne sont pas encore publiés.")}
   else{animes=data.animes||[];sha=meta.sha;dirty=false;say("Connecté.")}
-  home();
+  maintLoad(true).finally(home);
 }
 const keep=()=>dirty?write(DRAFT,{animes,sha,dirty,repo:cfg.owner+"/"+cfg.repo}):localStorage.removeItem(DRAFT);
 async function publish(){
@@ -112,6 +206,14 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid && aid.matches(request.auth.uid + '_.*');
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
+    match /presence/{uid} {
+      allow write: if signedIn() && request.auth.uid == uid;
+      allow read: if isAdmin();
+    }
+    match /installs/{uid} {
+      allow write: if signedIn() && request.auth.uid == uid;
+      allow read: if isAdmin();
+    }
     match /announcements/{aid} {
       allow read: if signedIn();
       allow create: if isAdmin() && okText();
@@ -159,23 +261,152 @@ async function fbRules(){
 }
 
 // ---- Ambiance de l'appli (theme.json)
-const AMBS=[["none","Aucune (normal)","⚪"],["noel","Noël","🎄"],["nouvelan","Nouvel An","🎆"],["stvalentin","Saint-Valentin","💘"],["paques","Pâques","🐣"],["halloween","Halloween","🎃"],["ete","Été","🌴"],["automne","Automne","🍂"],["sakura","Printemps (sakura)","🌸"]];
-let ambSel="", ambSha=null;
+let ambSel="", ambMsg="", ambSha=null;
 async function ambLoad(){
-  say("Chargement…"); ambSha=null; ambSel="";
-  try{const {data,sha}=await jget("theme.json");ambSha=sha;ambSel=data?.id||""}catch(e){}
+  say("Chargement…"); ambSha=null; ambSel=""; ambMsg="";
+  try{const {data,sha}=await jget("theme.json");ambSha=sha;ambSel=AMBDEF[data?.id]?data.id:"";ambMsg=data?.msg||""}catch(e){}
   say(""); ambForm();
 }
 function ambForm(){
-  $("#main").innerHTML=`<h2>Ambiance</h2><p><small>Choisis un décor pour tous les utilisateurs : lueur colorée et petites décorations qui tombent. « Aucune » remet l'appli normale.</small></p>
-  <div class="tiles">${AMBS.map(([k,l,e])=>`<button data-ambset="${k}" class="${(ambSel||"none")===k?"on":""}">${e}<br>${l}</button>`).join("")}</div>
+  Amb.stop(); const d=AMBDEF[ambSel];
+  $("#main").innerHTML=`<h2>Ambiances</h2><p><small>Choisis un événement : lueur, animations et message de voeux pour tous tes utilisateurs. Touche une ambiance pour la prévisualiser, puis publie. « Aucune » remet l'appli normale.</small></p>
+  <div class="prev" id="ambprev"><div style="position:relative;z-index:3;text-align:center">${d?`<div class="pe">${d.emoji}</div><div class="pm" id="pmsg">${esc(ambMsg||d.msg)}</div><small>${esc(d.fx)}</small>`:`<div class="pm">Aucune ambiance</div><small>L'appli reste comme d'habitude</small>`}</div></div>
+  <div class="amb"><button data-ambset="none" class="${ambSel?"":"on"}">⚪<small>Aucune</small></button>${Object.entries(AMBDEF).map(([k,v])=>`<button data-ambset="${k}" class="${ambSel===k?"on":""}">${v.emoji}<small>${v.name}</small></button>`).join("")}</div>
+  ${d?`<label for="ambmsg">Message de voeux affiché sur l'accueil (vide = « ${esc(d.msg)} »)</label><input id="ambmsg" maxlength="80" value="${esc(ambMsg)}" placeholder="${esc(d.msg)}">`:""}
   <button class="on" data-ambpub>Publier l'ambiance</button><button data-back>Retour</button>`;
+  if(d) Amb.start(ambSel,$("#ambprev"),{fixed:false});
 }
 async function ambPublish(){
   if(busy) return; busy=true; say("Publication…");
-  try{ambSha=await jput("theme.json",{id:ambSel},ambSha,"Ambiance");say("Publié ✓ Visible dans l'appli d'ici quelques minutes.")}catch(e){say("Non publié : "+errMsg(e))}
+  try{ambSha=await jput("theme.json",{id:ambSel,msg:ambSel?($("#ambmsg")?.value||"").trim().slice(0,80):"",t:Date.now()},ambSha,"Ambiance");say("Publié ✓ Visible dans l'appli d'ici quelques minutes.")}catch(e){say("Non publié : "+errMsg(e))}
   busy=false;
 }
+
+// ---- Maintenance (maintenance.json)
+let maintOn=false, maintTxt="", maintSha=null;
+async function maintLoad(quiet){
+  try{const {data,sha}=await jget("maintenance.json");maintSha=sha;maintOn=!!data?.on;maintTxt=data?.text||""}catch(e){}
+  if(!quiet) maintForm();
+}
+function maintForm(){
+  $("#main").innerHTML=`<h2>Maintenance</h2><p><small>Quand c'est activé, tes utilisateurs voient une bannière rouge en haut de l'appli avec ton message.</small></p>
+  <div class="sw ${maintOn?"on":""}"><span class="dot"></span><div><b>${maintOn?"Maintenance EN COURS":"Tout fonctionne normalement"}</b></div></div>
+  <label for="mtxt">Message pour les utilisateurs</label><textarea id="mtxt" rows="3" maxlength="300" placeholder="Ex : Un souci empêche la synchronisation, je répare ça vite.">${esc(maintTxt)}</textarea>
+  <button class="on" data-maintpub="${maintOn?"off":"on"}" style="${maintOn?"":"background:#ff5252;border-color:#ff5252;color:#fff"}">${maintOn?"Désactiver la maintenance":"Activer la maintenance"}</button>
+  ${maintOn?`<button data-maintpub="upd">Mettre à jour le message</button>`:""}<button data-back>Retour</button>`;
+}
+async function maintPublish(mode){
+  if(busy) return; const txt=($("#mtxt")?.value||"").trim().slice(0,300);
+  const on=mode==="upd"?true:mode==="on";
+  if(on&&!txt){say("Écris un petit message pour tes utilisateurs.");return}
+  busy=true; say("Publication…");
+  try{maintSha=await jput("maintenance.json",{on,text:txt,t:Date.now()},maintSha,on?"Maintenance activée":"Maintenance désactivée");maintOn=on;maintTxt=txt;say("Publié ✓ "+(on?"La bannière rouge apparaît chez eux d'ici 2 à 5 minutes.":"La bannière disparaît d'ici quelques minutes."));maintForm()}catch(e){say("Non publié : "+errMsg(e))}
+  busy=false;
+}
+
+// ---- Firebase côté créateur : statistiques, annonces
+let FB=null, liveUn=[], liveT=0;
+const authWait=()=>new Promise(r=>{const u=FB.U.onAuthStateChanged(FB.auth,x=>{u();r(x)})});
+async function fbBoot(){
+  if(FB) return FB;
+  const r=await fetch("firebase-config.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok) throw new Error("Les comptes ne sont pas encore activés (voir « Comptes »).");
+  const c=await r.json(); if(!c.apiKey||!c.projectId) throw new Error("Configuration Firebase incomplète.");
+  const base="https://www.gstatic.com/firebasejs/10.12.2/";
+  const [A,U,S]=await Promise.all([import(base+"firebase-app.js"),import(base+"firebase-auth.js"),import(base+"firebase-firestore.js")]);
+  const app=A.initializeApp({apiKey:c.apiKey,authDomain:c.authDomain,projectId:c.projectId,appId:c.appId});
+  FB={A,U,S,auth:U.getAuth(app),db:S.getFirestore(app),cfg:c}; return FB;
+}
+function liveStop(){liveUn.forEach(f=>{try{f()}catch(e){}});liveUn=[];clearInterval(liveT)}
+async function needAuth(next){
+  say("Connexion au service…");
+  try{await fbBoot()}catch(e){say(e.message);return false}
+  const u=await authWait();
+  if(u&&FB.cfg.adminUid&&u.uid!==FB.cfg.adminUid){say("Ce compte n'est pas le compte créateur. Connecte-toi avec le bon compte.");await FB.U.signOut(FB.auth);}
+  if(FB.auth.currentUser){say("");return true}
+  say(""); fbLogin(next); return false;
+}
+function fbLogin(next){
+  liveStop();
+  $("#main").innerHTML=`<h2>Connexion à ton compte Kiroku</h2><p><small>Utilise l'e-mail et le mot de passe de TON compte créateur Kiroku (celui du Profil dans l'appli). Le mot de passe n'est pas enregistré dans Studio.</small></p>
+  <label for="fle">E-mail</label><input id="fle" type="email" autocapitalize="none" value="${esc(localStorage.getItem("kiroku.studio.mail")||"")}"><label for="flp">Mot de passe</label><input id="flp" type="password">
+  <button class="on" data-fblogin="${next}">Se connecter</button><button data-back>Retour</button>`;
+}
+async function fbDoLogin(next){
+  const em=$("#fle").value.trim(), pw=$("#flp").value; if(!em||!pw){say("Entre ton e-mail et ton mot de passe.");return}
+  say("Connexion…");
+  try{await FB.U.signInWithEmailAndPassword(FB.auth,em,pw);try{localStorage.setItem("kiroku.studio.mail",em)}catch(e){}
+    if(FB.cfg.adminUid&&FB.auth.currentUser.uid!==FB.cfg.adminUid){say("Ce compte n'est pas le compte créateur.");await FB.U.signOut(FB.auth);return}
+    say(""); next==="ann"?annOpen():liveOpen()}catch(e){say("Connexion refusée : "+(e.code||e.message))}
+}
+async function liveOpen(){
+  if(!await needAuth("live")) return;
+  const {S,db}=FB;
+  $("#main").innerHTML=`<h2>Statistiques</h2><div class="kpis"><div class="kpi live"><b id="kon">…</b><small>en ligne maintenant</small></div><div class="kpi"><b id="kday">…</b><small>actifs ces dernières 24 h</small></div><div class="kpi"><b id="kacc">…</b><small>comptes créés</small></div><div class="kpi"><b id="kins">…</b><small>installations de l'appli</small></div></div>
+  <p><small>« En ligne » = appli ouverte dans les 90 dernières secondes. Les chiffres de présence et d'installation se remplissent quand tes utilisateurs ont la dernière version de Kiroku et que tu as publié les nouvelles règles Firestore.</small></p>
+  <div id="lerr"></div><button data-back>Retour</button>`;
+  let docs=[]; const calc=()=>{const n=Date.now();$("#kon")&&($("#kon").textContent=docs.filter(t=>n-t<90000).length,$("#kday").textContent=docs.filter(t=>n-t<864e5).length)};
+  const err=e=>{const x=$("#lerr");if(x)x.innerHTML=`<div class="alert">Lecture refusée : republie les règles Firestore (Comptes, Copier les règles). ${esc(e.code||"")}</div>`};
+  liveUn.push(S.onSnapshot(S.collection(db,"presence"),sn=>{docs=sn.docs.map(d=>+d.data().t||0);calc()},err));
+  liveUn.push(S.onSnapshot(S.collection(db,"installs"),sn=>{$("#kins")&&($("#kins").textContent=sn.size)},err));
+  try{const c=await S.getCountFromServer(S.collection(db,"profiles"));$("#kacc")&&($("#kacc").textContent=c.data().count)}catch(e){$("#kacc")&&($("#kacc").textContent="?")}
+  liveT=setInterval(calc,10000);
+}
+async function annOpen(){
+  if(!await needAuth("ann")) return;
+  const {S,db}=FB;
+  $("#main").innerHTML=`<h2>Annonces</h2><p><small>Chaque annonce arrive dans l'onglet Notifications de tous tes utilisateurs.</small></p>
+  <label for="antxt">Ton annonce</label><textarea id="antxt" rows="4" maxlength="1000" placeholder="Ex : Nouvelle mise à jour, les trailers sont en français !"></textarea>
+  <button class="on" data-annsend>Envoyer l'annonce</button><button data-back>Retour</button><h2>Annonces envoyées</h2><div id="anlist"><small>Chargement…</small></div>`;
+  liveUn.push(S.onSnapshot(S.query(S.collection(db,"announcements"),S.orderBy("t","desc"),S.limit(20)),sn=>{
+    const el=$("#anlist"); if(!el) return;
+    el.innerHTML=sn.docs.map(d=>{const x=d.data();return `<div class="line"><div>${esc(x.text)}<br><small>${new Date(x.t).toLocaleString("fr-FR")}</small></div><button data-anndel="${esc(d.id)}">Supprimer</button></div>`}).join("")||"<small>Aucune annonce pour le moment.</small>";
+  },e=>{const el=$("#anlist");if(el)el.innerHTML=`<div class="alert">Lecture refusée : ${esc(e.code||"")}</div>`}));
+}
+async function annSend(){
+  const t=$("#antxt").value.trim(); if(!t){say("Écris ton annonce.");return}
+  try{await FB.S.addDoc(FB.S.collection(FB.db,"announcements"),{text:t.slice(0,1000),t:Date.now(),by:FB.cfg.adminName||"Le créateur"});$("#antxt").value="";say("Annonce envoyée ✓")}catch(e){say("Envoi refusé : "+(e.code||e.message))}
+}
+
+// ---- Images des actualités (newsimg.json) + nouveautés
+const nrm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const nkey=x=>nrm(x).slice(0,80);
+const FEEDURL="https://www.manga-news.com/index.php/feed/actuanime";
+let feedItems=[], niData={}, niSha=null;
+const seenKeys=()=>new Set(read("kiroku.studio.newsSeen")||[]);
+async function feedGet(){
+  try{const r=await fetch("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(FEEDURL));const j=await r.json();
+    if(j.status==="ok") feedItems=(j.items||[]).slice(0,25).map(i=>({title:String(i.title||"").replace(/&#0?39;|&rsquo;|&#8217;/g,"’").replace(/&amp;/g,"&").replace(/&quot;/g,'"'),link:i.link||"",t:Date.parse(String(i.pubDate||"").replace(" ","T")+"Z")||0}))}catch(e){}
+  return feedItems;
+}
+async function newsPeek(){
+  const it=await feedGet(), sn=seenKeys(); newsNew=it.filter(i=>!sn.has(nkey(i.title))).length;
+  const a=$("#alerts"), tl=$("[data-newsm]"); if(!a||!tl) return;
+  a.innerHTML=newsNew?`<div class="alert ok">📰 ${newsNew} nouvelle${newsNew>1?"s":""} actualité${newsNew>1?"s":""} à regarder : tu peux leur mettre une image personnalisée.</div>`:"";
+  tl.querySelector(".badge")?.remove(); if(newsNew) tl.insertAdjacentHTML("beforeend",`<span class="badge">${newsNew}</span>`);
+}
+async function newsImgOpen(){
+  say("Chargement…"); await feedGet(); niSha=null; niData={};
+  try{const {data,sha}=await jget("newsimg.json");niSha=sha;niData=data||{}}catch(e){}
+  localStorage.setItem("kiroku.studio.newsSeen",JSON.stringify(feedItems.map(i=>nkey(i.title)))); newsNew=0; say("");
+  $("#main").innerHTML=`<h2>Images des actualités</h2><p><small>Les actualités de Manga-News n'ont pas d'image. Ajoute-en une pour chaque actualité : elle remplace celle de l'appli.</small></p>
+  <button data-newsown>Mes propres actualités</button><button data-back>Retour</button>
+  ${feedItems.map((i,n)=>`<div class="news1"><img src="${esc(niData[nkey(i.title)]||"")}" alt="" onerror="this.style.visibility='hidden'"><div><span class="nt">${esc(i.title)}</span><small>${i.t?new Date(i.t).toLocaleDateString("fr-FR"):""}</small><br><label class="pbtn">📷 ${niData[nkey(i.title)]?"Changer l'image":"Ajouter une image"}<input type="file" accept="image/*" data-niup="${n}" hidden></label>${niData[nkey(i.title)]?`<button data-nirm="${n}">Retirer</button>`:""}</div></div>`).join("")||"<p><small>Impossible de charger les actualités pour le moment.</small></p>"}`;
+}
+async function niUpload(n,file){
+  if(!file||busy) return; busy=true; say("Envoi de l'image…");
+  try{
+    const content=await shrinkJpeg(file,900), name="img/news-"+Date.now()+".jpg";
+    await gh("application/vnd.github+json",{method:"PUT",body:JSON.stringify({message:"Image d'actualité",content})},name);
+    niData[nkey(feedItems[n].title)]=`https://${cfg.owner.toLowerCase()}.github.io/${cfg.repo}/${name}`;
+    niSha=await jput("newsimg.json",niData,niSha,"Images des actualités"); say("Image publiée ✓ Elle apparaît dans l'appli d'ici quelques minutes."); busy=false; newsImgOpenKeep();
+  }catch(e){busy=false;say("Envoi impossible : "+errMsg(e))}
+}
+async function niRemove(n){
+  if(busy) return; busy=true; delete niData[nkey(feedItems[n].title)];
+  try{niSha=await jput("newsimg.json",niData,niSha,"Image retirée");say("Image retirée ✓")}catch(e){say("Impossible : "+errMsg(e))}
+  busy=false; newsImgOpenKeep();
+}
+function newsImgOpenKeep(){const y=scrollY;newsImgOpen().then(()=>scrollTo(0,y))}
 
 // ---- Soutien et contact (support.json)
 let supSha=null, supData={};
@@ -187,19 +418,23 @@ async function supLoad(){
   }catch(e){}
   say(""); supForm();
 }
+const SOCS=[["tiktok","TikTok","#fe2c55"],["youtube","YouTube","#ff0000"],["instagram","Instagram","#d6249f"],["discord","Discord","#5865f2"],["x","X (Twitter)","#ffffff"],["twitch","Twitch","#9146ff"],["facebook","Facebook","#1877f2"],["snapchat","Snapchat","#d9b800"],["website","Site internet","#2b7cff"]];
 function supForm(){
+  const lk=Object.fromEntries((supData.links||[]).map(x=>[x.k,x.url]));
   $("#main").innerHTML=`<h2>Soutien et contact</h2><p><small>Ces liens apparaissent dans l'onglet Profil de l'appli. Laisse un champ vide pour ne pas l'afficher.</small></p>
   <label for="sdon">Lien de don (https://… : Ko-fi, PayPal.me, Tipeee, Buy Me a Coffee…)</label><input id="sdon" autocapitalize="none" value="${esc(supData.donate||"")}">
   <label for="sdl">Texte du bouton de don</label><input id="sdl" maxlength="40" value="${esc(supData.dlabel||"Faire un don")}">
   <label for="scon">Lien de contact (https://… ou mailto:ton@mail.com)</label><input id="scon" autocapitalize="none" value="${esc(supData.contact||"")}">
   <label for="stxt">Petit message (facultatif)</label><textarea id="stxt" rows="3" maxlength="300">${esc(supData.text||"")}</textarea>
+  <h2>Réseaux et site</h2>${SOCS.map(([k,n,c])=>`<label class="soclab" for="sl-${k}"><i style="background:${c}"></i>${n}</label><input id="sl-${k}" autocapitalize="none" placeholder="https://…" value="${esc(lk[k]||"")}">`).join("")}
   <button class="on" data-supsave>Enregistrer et publier</button><button data-back>Retour</button>`;
 }
 async function supSave(){
   const donate=$("#sdon").value.trim(), contact=$("#scon").value.trim();
   if(donate&&!/^https:\/\//.test(donate)){say("Le lien de don doit commencer par https://");return}
   if(contact&&!/^(https:\/\/|mailto:)/.test(contact)){say("Le contact doit commencer par https:// ou mailto:");return}
-  supData={donate,dlabel:$("#sdl").value.trim()||"Faire un don",contact,text:$("#stxt").value.trim()};
+  const links=[]; for(const [k,n] of SOCS){const u=$("#sl-"+k).value.trim(); if(!u) continue; if(!/^https:\/\/[^\s]+$/.test(u)){say(n+" : le lien doit commencer par https://");return} links.push({k,url:u})}
+  supData={donate,dlabel:$("#sdl").value.trim()||"Faire un don",contact,text:$("#stxt").value.trim(),links};
   busy=true; say("Publication…");
   try{
     const r=await(await gh("application/vnd.github+json",{method:"PUT",body:JSON.stringify({message:"Soutien et contact",content:b64(JSON.stringify(supData)),...(supSha?{sha:supSha}:{})})},"support.json")).json();
@@ -224,7 +459,7 @@ function newsForm(){
   <label for="ntext">Texte (facultatif)</label><textarea id="ntext" rows="4"></textarea>
   <label for="nlink">Lien (facultatif, https://)</label><input id="nlink" autocapitalize="none">
   <label for="npic">Image (facultatif)</label><input id="npic" type="file" accept="image/*">
-  <button class="on" data-nadd>Publier l'actualité</button><button data-back>Retour</button>
+  <button class="on" data-nadd>Publier l'actualité</button><button data-newsimg>🖼 Images des actualités</button><button data-back>Retour</button>
   <h2>Mes actualités (${newsData.items.length})</h2>${[...newsData.items].reverse().map(n=>`<div class="line"><div><b>${esc(n.title)}</b><br><small>${new Date(n.t).toLocaleDateString("fr-FR")}</small></div><button data-ndel="${n.id}">Supprimer</button></div>`).join("")}
   <h2>Flux d'actualités externes</h2><label for="nfeeds">Un lien RSS par ligne (https://…)</label><textarea id="nfeeds" rows="3" autocapitalize="none">${esc(newsData.feeds.map(f=>f.url).join("\n"))}</textarea><button data-nfeeds>Enregistrer les flux</button>`;
 }
@@ -348,11 +583,19 @@ function login(){
   <label for="token">Clé d'accès (token)</label><input id="token" type="password">
   <p><small>La clé reste sur cet appareil. Ne la partage jamais.</small></p><button class="on" data-login>Se connecter</button>`;
 }
+const tile=(d,ic,t,sub,cls,badge)=>`<button class="tile ${cls||""}" ${d}><span class="ti">${ic}</span><b>${t}</b><small>${sub}</small>${badge?`<span class="badge">${badge}</span>`:""}</button>`;
+let newsNew=0;
 function home(){
-  $("#main").innerHTML=`<button class="on" data-new>＋ Créer un anime</button><button data-ani>Corriger un anime existant</button><button data-reco>Recommandations</button><button data-stu>Répertoire des studios</button><button data-fbcfg>Comptes et messages</button><button data-newsm>Actualités</button><button data-gems>Coups de cœur</button><button data-amb>Ambiance</button><button data-sup>Soutien et contact</button>
-  ${dirty?`<button class="on" data-publish>Publier maintenant</button><button data-drop>Abandonner mes changements</button>`:""}
-  <h2>Mes fiches (${animes.length})</h2><input id="find" placeholder="Rechercher…"><div id="rows"></div><p><button data-logout>Se déconnecter</button></p>`;
-  rows("");
+  liveStop(); Amb.stop();
+  $("#main").innerHTML=`${maintOn?`<div class="alert">🛠 Mode maintenance ACTIVÉ : tes utilisateurs voient la bannière rouge.</div>`:""}<div id="alerts">${newsNew?`<div class="alert ok">📰 ${newsNew} nouvelle${newsNew>1?"s":""} actualité${newsNew>1?"s":""} à regarder : tu peux leur mettre une image personnalisée.</div>`:""}</div>
+  <div class="kpis"><div class="kpi"><b>${animes.length}</b><small>fiches créées par toi</small></div><div class="kpi"><b>${dirty?"1":"0"}</b><small>${dirty?"changement à publier":"tout est publié"}</small></div></div>
+  ${dirty?`<div class="grid"><button class="tile pri" data-publish><span class="ti">🚀</span><b>Publier maintenant</b><small>Envoyer tes changements</small></button><button class="tile" data-drop><span class="ti">↩</span><b>Abandonner</b><small>Annuler les changements</small></button></div>`:""}
+  <div class="gh">Catalogue</div><div class="grid">${tile("data-new","＋","Créer un anime","Nouvelle fiche, saga, épisodes","pri")}${tile("data-ani","✎","Corriger un anime","Titre, studio, synopsis, VF")}${tile("data-stu","🏢","Studios","Ton répertoire de studios")}</div>
+  <div class="gh">Mise en avant</div><div class="grid">${tile("data-reco","🎞","Recommandations","Le carrousel de l'accueil")}${tile("data-gems","💎","Coups de cœur","Pépites sous-cotées")}${tile("data-newsm","📰","Actualités","Images et nouveautés","",newsNew||"")}</div>
+  <div class="gh">Communauté</div><div class="grid">${tile("data-live","📊","Statistiques","En ligne, comptes, installations")}${tile("data-ann","📣","Annonces","Notification pour tous")}${tile("data-fbcfg","🔐","Comptes","Configuration et règles")}</div>
+  <div class="gh">Apparence et services</div><div class="grid">${tile("data-amb","🎄","Ambiances","Noël, Halloween… avec aperçu")}${tile("data-sup","💛","Soutien et contact","Don, réseaux, site")}${tile("data-maint","🛠","Maintenance","Prévenir en cas de problème",maintOn?"red warn":"")}</div>
+  <h2 style="margin-top:26px">Mes fiches (${animes.length})</h2><input id="find" placeholder="Rechercher…"><div id="rows"></div><p><button data-logout>Se déconnecter</button></p>`;
+  rows(""); newsPeek();
 }
 const rows=n=>$("#rows").innerHTML=animes.filter(a=>(a.title||a.label||"").toLowerCase().includes(n.toLowerCase())).reverse().map(a=>
   `<div class="line"><div><b>${esc(a.title||a.label)}</b><br><small>${a.id<0?"Créé par toi":"Correction"}</small></div><button data-edit="${a.id}">Modifier</button><button data-del="${a.id}">Supprimer</button></div>`).join("");
@@ -447,7 +690,7 @@ document.addEventListener("click",async ev=>{
     });
   }
   else if("stuimport" in d){const add=[...new Set(animes.map(x=>x.studio).filter(Boolean))].filter(n=>!stuHas(n));if(!add.length){say("Rien de nouveau à reprendre.");return}stuDo(()=>{stu.names.push(...add)},"Import des studios")}
-  else if("newsm" in d) newsLoad();
+  else if("newsm" in d) newsImgOpen();
   else if("sup" in d) supLoad();
   else if("supsave" in d) supSave();
   else if("nadd" in d) newsAdd();
@@ -473,6 +716,21 @@ document.addEventListener("change",ev=>{
     c.getContext("2d").drawImage(img,(400-img.width*k)/2,(600-img.height*k)/2,img.width*k,img.height*k);picture=c.toDataURL("image/jpeg",.85);URL.revokeObjectURL(url);say("Affiche prête.")};
   img.src=url;
 });
+
+document.addEventListener("click",async ev=>{
+  const t=ev.target.closest("button"); if(!t) return; const d=t.dataset; if(busy) return;
+  if("maint" in d) maintLoad();
+  else if("maintpub" in d) maintPublish(d.maintpub);
+  else if("live" in d) liveOpen();
+  else if("ann" in d) annOpen();
+  else if("fblogin" in d) fbDoLogin(d.fblogin);
+  else if("annsend" in d) annSend();
+  else if("anndel" in d){if(confirm("Supprimer cette annonce ?"))FB.S.deleteDoc(FB.S.doc(FB.db,"announcements",d.anndel)).catch(e=>say("Refusé : "+(e.code||e.message)))}
+  else if("newsown" in d) newsLoad();
+  else if("newsimg" in d) newsImgOpen();
+  else if("nirm" in d) niRemove(+d.nirm);
+});
+document.addEventListener("change",ev=>{if(ev.target.dataset.niup!==undefined)niUpload(+ev.target.dataset.niup,ev.target.files[0])});
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
 if(cfg) connect().catch(e=>{say(e.message||"Connexion impossible.");login()}); else login();
 </script>

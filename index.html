@@ -230,12 +230,38 @@ details.danger{margin-top:10px;border:1px solid var(--line);border-radius:14px;p
 .rvid{position:relative;width:100%;aspect-ratio:16/9;background:#000;flex:none;z-index:1}.reel .rplay{position:absolute;inset:0}.reel .rplay iframe{width:100%;height:100%;border:0}.reel .rtouch{position:absolute;inset:0;z-index:2}
 .reel .rshade{display:none}.reel .rinfo{position:relative;left:auto;right:auto;bottom:auto;top:auto;padding:0 16px;z-index:3}
 .reel .rside{position:relative;right:auto;bottom:auto;top:auto;left:auto;display:flex;flex-direction:row;justify-content:flex-end;gap:12px;padding:0 16px;z-index:3}
+
+.ambfx{position:fixed!important}
+.ambn{display:flex;align-items:center;gap:12px;margin:10px 0 4px;padding:12px 14px;border-radius:16px;background:linear-gradient(120deg,color-mix(in srgb,var(--acc) 30%,#0000),#ffffff10);border:1px solid color-mix(in srgb,var(--acc) 45%,#0000);animation:ambin .5s ease both}
+.ambn span{font-size:28px}.ambn b{flex:1;font-size:17px}.ambn button{background:#0000;border:0;color:var(--mut);font-size:18px;padding:4px 8px;min-height:0}
+@keyframes ambin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+#maint{background:#c62828;color:#fff;padding:10px 16px;font-weight:600;font-size:14px;line-height:1.35;display:flex;gap:8px;align-items:flex-start}#maint[hidden]{display:none}
+.colors{gap:10px}.colors button{width:38px;height:38px;border-radius:50%}
+.colors label.cust{width:38px;height:38px;border-radius:50%;border:3px solid transparent;background:conic-gradient(#f44,#fb3,#4d8,#4af,#a6f,#f4a,#f44);display:grid;place-items:center;cursor:pointer;position:relative;overflow:hidden}.colors label.cust.sel{border-color:#fff}.colors label.cust input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.pcv{width:170px;height:170px;border-radius:50%;background:#222;display:block;margin:6px auto;border:3px solid var(--acc)}
+.pctl{display:grid;grid-template-columns:76px 1fr;gap:6px 10px;align-items:center;margin:10px 0}.pctl span{color:var(--mut);font-size:13px}.pctl input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.lbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border-radius:12px;background:var(--card,#ffffff12);border:1px solid var(--line);font-weight:600;cursor:pointer;color:inherit}
+.sprof{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--card,#ffffff0d);border:1px solid var(--line)}.sprof .txt{flex:1;min-width:0}
+.soc{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin:10px 0}
+.soc a{display:flex;flex-direction:column;align-items:center;gap:7px;padding:14px 6px;border-radius:16px;color:#fff;text-decoration:none;font-size:12px;font-weight:700;transition:transform .15s;box-shadow:0 4px 14px #0004}.soc a:active{transform:scale(.95)}.soc a svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tuto{position:fixed;inset:0;z-index:9999;background:#000c;display:grid;place-items:center;padding:20px;animation:ambin .3s ease both}
+#tuto .tc{width:min(440px,100%);background:var(--bg2,#1b1d23);border:1px solid var(--line);border-radius:24px;padding:26px 22px 20px;text-align:center;box-shadow:0 20px 60px #000a}
+#tuto .te{font-size:58px;margin-bottom:8px;animation:tpop .6s ease both}@keyframes tpop{from{transform:scale(.4) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+#tuto h3{margin:6px 0 8px;font-size:22px}#tuto p{color:var(--mut);line-height:1.45;margin:0 0 14px;min-height:68px}
+#tuto .td{display:flex;justify-content:center;gap:6px;margin:6px 0 16px}#tuto .td i{width:7px;height:7px;border-radius:50%;background:var(--line);transition:all .25s}#tuto .td i.on{background:var(--acc);width:22px;border-radius:6px}
+#tuto .tb{display:flex;gap:10px;justify-content:space-between}#tuto .tb button{flex:1}#tuto .tb .skip{background:#0000;border:0;color:var(--mut);flex:none;padding:0 10px}
+.reel{container-type:size}
+.reel .rvid{position:absolute!important;left:0;right:0;top:50%;transform:translateY(-50%);width:100%;aspect-ratio:16/9;background:#000 center/cover no-repeat}
+.reel .rplay,.reel .rtouch{position:absolute!important;inset:0!important;transform:none!important;aspect-ratio:auto!important;top:0!important}
+.reel .rbg{filter:blur(34px) brightness(.5) saturate(1.25)}
+.reel .rinfo{position:absolute!important;left:0!important;right:0!important;top:calc(50% + 28.2cqw + 14px)!important;bottom:auto!important;padding:0 130px 0 16px!important}
+.reel .rside{position:absolute!important;right:12px!important;left:auto!important;top:calc(50% + 28.2cqw + 10px)!important;padding:0!important;flex-direction:row!important}
 </style>
 </head>
 <body>
 <header><div>記 Kiro<span>ku</span></div><span class="hb"><button class="me ic" data-tab="news" aria-label="Actualités"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2M7 9h7M7 13h7"/></svg></button><button class="me ic" id="bellbtn" data-tab="notif" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 17v-6a6 6 0 0112 0v6l2 2H4zM10 21h4"/></svg></button><button class="me" id="msgbtn" data-tab="msg" aria-label="Messages" hidden>✉</button><button class="me" data-tab="me" id="me" aria-label="Mon profil"></button></span></header>
+<div id="maint" hidden></div>
 <main id="main"></main>
-<footer>Données et images : <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Ta liste est enregistrée sur ton compte.</footer>
 <nav id="nav"></nav>
 <div id="gate" hidden></div>
 <dialog id="dlg"></dialog>
@@ -564,7 +590,7 @@ function home(){
     seen[e.m.id]=seen[e.m.id]||e.m; const max=e.m.episodes||aired(e.m);
     return `<div class="line big" data-open="${e.m.id}"><div class="cover" ${cover(e.m)}></div><div><b class="one">${esc(title(e.m))}</b><small>Épisode ${e.p} / ${e.m.episodes||"?"}</small><div class="prog"><i style="width:${max?Math.min(100,e.p/max*100):0}%"></i></div></div>${e.p<aired(e.m)?`<button class="plus" data-inc="${e.m.id}" aria-label="Épisode vu">+</button>`:""}</div>`}).join("")
     :`<p class="msg">${utd.length?"Tu as tout vu pour le moment.":"Ajoute un anime « En cours » depuis Explorer pour le retrouver ici."}</p>`;
-  $("#main").innerHTML=
+  $("#main").innerHTML=ambBanner()+
     `<div class="sec"><h2>En cours (${now.length})</h2></div>${nowHtml}`+
     (utd.length?`<div class="sec"><h2>À jour (${utd.length})</h2><small><span class="gdot"></span> en attente du prochain épisode</small></div>${utd.map(utdLine).join("")}`:"")+
     (soonE.length||seqs.length?`<div class="sec"><h2>À venir (${soonE.length+seqs.length})</h2></div>${[...soonE.map(e=>[e.m,STAT[e.s]]),...seqs.map(m=>[m,list[m.id]?STAT[list[m.id].s]:"Suite"])].sort((a,b)=>date(a[0])-date(b[0])).map(([m,t])=>soonLine(m,t)).join("")}`:"");
@@ -696,17 +722,29 @@ const IC={
   mark:'<svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg>',
   heart:'<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.6-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.4-7 10-7 10z"/></svg>',
   mail:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4 7.5l8 6 8-6"/></svg>'};
+const SOC={
+ tiktok:{n:"TikTok",c:"#111111",i:'<path d="M14 4v10.5a3.5 3.5 0 11-3.5-3.5M14 4c.4 2.4 2 4 4.5 4.2"/>'},
+ youtube:{n:"YouTube",c:"#ff0000",i:'<rect x="3" y="6" width="18" height="12" rx="4"/><path d="M10.5 9.5v5l4-2.5z" fill="#fff"/>'},
+ instagram:{n:"Instagram",c:"#d6249f",i:'<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.8" cy="7.2" r=".6" fill="#fff"/>'},
+ discord:{n:"Discord",c:"#5865f2",i:'<path d="M6 7c2-1.2 4-1.6 6-1.6S16 5.8 18 7c1.6 3 2.2 6 2 9-1.4 1-2.8 1.6-4.2 2l-.9-1.6M6 7C4.4 10 3.8 13 4 16c1.4 1 2.8 1.6 4.2 2l.9-1.6"/><circle cx="9.3" cy="12" r="1.1" fill="#fff"/><circle cx="14.7" cy="12" r="1.1" fill="#fff"/>'},
+ x:{n:"X",c:"#000000",i:'<path d="M5 5l14 14M19 5L5 19"/>'},
+ twitch:{n:"Twitch",c:"#9146ff",i:'<path d="M5 4h14v10l-4 4h-3l-3 2v-2H5z"/><path d="M12 8v4M16 8v4"/>'},
+ facebook:{n:"Facebook",c:"#1877f2",i:'<path d="M14 21v-8h3l.5-3.5H14V7.7c0-1 .4-1.7 1.8-1.7H18V3.1C17.600 3 16.700 3 15.700 3 13.100 3 11 4.500 11 7.500v2H8V13h3v8z"/>'},
+ snapchat:{n:"Snapchat",c:"#d9b800",i:'<path d="M12 4c3 0 4.500 2.200 4.500 5v2c.5.8 1.500 1 2.500 1-.5 1.200-1.500 1.500-2.500 1.700-.5 1.300-1.500 2-2.200 2.300-1 .5-1.500 1-2.300 1s-1.300-.5-2.300-1c-.7-.3-1.700-1-2.200-2.300C6.500 13 5.500 12.700 5 11.500c1 0 2-.2 2.500-1V9c0-2.800 1.500-5 4.500-5z"/>'},
+ website:{n:"Site web",c:"#2b7cff",i:'<circle cx="12" cy="12" r="8.5"/><path d="M3.500 12h17M12 3.500c2.500 2.500 3.500 5.500 3.500 8.500s-1 6-3.500 8.500C9.500 18 8.500 15 8.500 12s1-6 3.500-8.500z"/>'}};
+const socHtml=l=>l&&l.length?`<div class="soc">${l.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener" style="background:${SOC[x.k].c}"><svg viewBox="0 0 24 24" aria-hidden="true">${SOC[x.k].i}</svg>${SOC[x.k].n}</a>`).join("")}</div>`:"";
 let support=null;
 function loadSupport(){
   if(support!==null) return; support=false;
   fetch("support.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
     if(!j) return; const d=/^https:\/\//.test(j.donate||"")?j.donate:"", c=/^(https:\/\/|mailto:)/.test(j.contact||"")?j.contact:"";
-    if(!d&&!c) return; support={donate:d,contact:c,dlabel:String(j.dlabel||"Faire un don").slice(0,40),text:String(j.text||"").slice(0,300)};
+    const links=(Array.isArray(j.links)?j.links:[]).filter(x=>SOC[x?.k]&&/^https:\/\//.test(x.url||"")).slice(0,12).map(x=>({k:x.k,url:x.url}));
+    if(!d&&!c&&!links.length) return; support={donate:d,contact:c,links,dlabel:String(j.dlabel||"Faire un don").slice(0,40),text:String(j.text||"").slice(0,300)};
     if(tab==="me"&&meView==="profile"&&!$("#dlg").open) keepScrollPage(profile);
   }).catch(()=>{});
 }
 const keepScrollPage=fn=>{const y=scrollY;fn();scrollTo(0,y)};
-const supportHtml=()=>support?`<h2>Soutenir Kiroku</h2>${support.text?`<p class="mut">${esc(support.text)}</p>`:""}<div class="tiles2${support.donate&&support.contact?"":" one"}">${support.donate?`<a class="tile don" href="${esc(support.donate)}" target="_blank" rel="noopener"><span class="ti">${IC.heart}</span>${esc(support.dlabel)}</a>`:""}${support.contact?`<a class="tile ctc" href="${esc(support.contact)}" target="_blank" rel="noopener"><span class="ti">${IC.mail}</span>Me contacter</a>`:""}</div><p class="mut"><small>Les dons sont libres et facultatifs : l'appli reste gratuite.</small></p>`:"";
+const supportHtml=()=>support?`<h2>Soutenir Kiroku</h2>${support.text?`<p class="mut">${esc(support.text)}</p>`:""}${socHtml(support.links)}<div class="tiles2${support.donate&&support.contact?"":" one"}">${support.donate?`<a class="tile don" href="${esc(support.donate)}" target="_blank" rel="noopener"><span class="ti">${IC.heart}</span>${esc(support.dlabel)}</a>`:""}${support.contact?`<a class="tile ctc" href="${esc(support.contact)}" target="_blank" rel="noopener"><span class="ti">${IC.mail}</span>Me contacter</a>`:""}</div><p class="mut"><small>Les dons sont libres et facultatifs : l'appli reste gratuite.</small></p>`:"";
 function profilePage(){
   loadSupport();
   const a=Object.values(list), count=k=>a.filter(e=>e.s===k).length;
@@ -715,9 +753,9 @@ function profilePage(){
   let min=a.reduce((s,e)=>s+e.p*(e.m.duration||24),0);
   const time=[[43200,"Mois"],[1440,"Jours"],[60,"Heures"],[1,"Minutes"]].map(([u,l])=>{const v=Math.floor(min/u);min%=u;return `<div><b>${v}</b><small>${l}</small></div>`}).join("");
   const notes=a.filter(e=>e.n), avg=notes.length?(notes.reduce((s,e)=>s+e.n,0)/notes.length).toFixed(1):"–";
-  return `<div class="phead"><div class="pbar"><button class="ib" data-tab="saved" aria-label="Bandes-annonces enregistrées" title="Bandes-annonces enregistrées">${IC.mark}${reelSaved.length?`<i class="cnt">${reelSaved.length}</i>`:""}</button><button class="ib" data-pedit aria-label="Modifier le profil" title="Modifier le profil">${IC.edit}</button><button class="ib" data-tab="settings" aria-label="Paramètres" title="Paramètres">${IC.gear}</button></div><div class="center"><div class="avatar" ${bg(prof.photo)}>${prof.photo?"":esc((prof.name||"?")[0].toUpperCase())}</div><h2>${esc(prof.name||"Mon profil")}</h2></div></div>
+  return `<div class="phead"><div class="pbar"><button class="ib" data-tab="saved" aria-label="Bandes-annonces enregistrées" title="Bandes-annonces enregistrées">${IC.mark}${reelSaved.length?`<i class="cnt">${reelSaved.length}</i>`:""}</button><button class="ib" data-tab="settings" aria-label="Paramètres" title="Paramètres">${IC.gear}</button></div><div class="center"><div class="avatar" ${bg(prof.photo)}>${prof.photo?"":esc((prof.name||"?")[0].toUpperCase())}</div><h2>${esc(prof.name||"Mon profil")}</h2></div></div>
   <div class="stats" style="grid-template-columns:repeat(3,1fr);margin-top:14px"><button class="stat" data-meview="social"><b>${followers.length}</b>abonnés</button><button class="stat" data-meview="social"><b>${following.size}</b>abonnements</button><button class="stat" data-tab="msg"><b>✉</b>messages</button></div>
-  ${acct&&!prof.name?`<p class="msg">Choisis un pseudo (Modifier le profil) pour que les autres puissent te trouver.</p>`:""}${!acct&&fbCfg?`<p class="mut"><small>Crée un compte dans les Paramètres pour avoir des abonnés et des abonnements.</small></p>`:""}
+  ${acct&&!prof.name?`<p class="msg">Choisis un pseudo (Paramètres, Profil) pour que les autres puissent te trouver.</p>`:""}${!acct&&fbCfg?`<p class="mut"><small>Crée un compte dans les Paramètres pour avoir des abonnés et des abonnements.</small></p>`:""}
   <h2>Vue d'ensemble</h2><div class="stats">${[[a.length,"animes ajoutés"],[eps,"épisodes vus"],[films,"films vus"],[avg,"note moyenne /10"]].map(([v,l])=>`<div class="stat"><b>${v}</b>${l}</div>`).join("")}</div>
   <h2>Temps de visionnage</h2><div class="time">${time}</div>
   <h2>Répartition</h2><div class="split">${Object.keys(STAT).map(k=>`<i style="width:${a.length?count(k)/a.length*100:0}%;background:${COLORS[k]}"></i>`).join("")}</div>
@@ -728,12 +766,14 @@ function profilePage(){
 function redrawMe(){if(tab==="me")profile();else if(tab==="settings")settingsTab()}
 function settingsTab(){
   $("#main").innerHTML=`<div class="pagehead"><button data-tab="me" aria-label="Retour">←</button><h2>Paramètres</h2></div>
+  <h2>Profil</h2><div class="sprof"><div class="avatar" ${bg(prof.photo)}>${prof.photo?"":esc((prof.name||"?")[0].toUpperCase())}</div><div class="txt"><b>${esc(prof.name||"Sans pseudo")}</b><br><small class="mut">Photo, pseudo et couleur</small></div><button class="on" data-pedit>Modifier</button></div>
   ${accountHtml()}
   <h2>Sauvegarde</h2><p class="mut">Exporte ta liste de temps en temps pour ne pas la perdre, ou importe-en une.</p>
   <div class="row"><button data-export>Exporter</button><button data-import>Importer</button></div>
   <input type="file" id="file" accept=".json,application/json" hidden>
   ${memOnly?`<p class="msg">Ce navigateur bloque l'enregistrement : exporte ta liste avant de fermer.</p>`:""}
-  ${installEvt?`<h2>Application</h2><div class="row"><button class="on" data-install>Installer l'application</button></div>`:""}`;
+  <h2>Application</h2><div class="row">${installEvt?`<button class="on" data-install>Installer l'application</button>`:""}<button data-tuto>Revoir le tutoriel</button></div>
+  <h2>À propos</h2><p class="mut"><small>Kiroku est gratuit et sans publicité. Les données et les images des animes viennent de <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Kiroku n'est affilié à aucun service de streaming.</small></p>`;
 }
 let meView="profile";
 const userLine=(id,n)=>`<div class="line who" data-user="${esc(id)}"><div class="avatar">${esc((n||"?")[0].toUpperCase())}</div><div class="txt"><b>${esc(n||"Utilisateur")}</b></div></div>`;
@@ -744,7 +784,7 @@ function socialPage(){
   if(!acct) return `<h2>Social</h2><p class="msg">Crée un compte (page Profil) pour chercher des personnes, t'abonner et avoir des abonnés.</p><div class="row"><button class="on" data-meview="profile">Aller au profil</button></div>`;
   return `<h2>Trouver quelqu'un</h2><div class="searchbar" style="position:static;margin:0;padding:0;background:none;backdrop-filter:none"><input type="search" id="uq" placeholder="Début du pseudo d'une personne…" aria-label="Chercher une personne"><button data-usearch aria-label="Chercher"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></span></button></div><div id="ures"></div>
   <div id="pubstat">${pubStat()}</div>
-  ${!prof.name?`<p class="msg">Choisis un pseudo (Profil, Modifier le profil) pour que les autres puissent te trouver.</p>`:""}
+  ${!prof.name?`<p class="msg">Choisis un pseudo (Paramètres, Profil) pour que les autres puissent te trouver.</p>`:""}
   <h2>Mes abonnements (${following.size})</h2>${[...following].map(([id,n])=>userLine(id,n)).join("")||`<p class="mut">Tu ne suis personne pour le moment.</p>`}
   <h2>Mes abonnés (${followers.length})</h2>${followers.map(f=>userLine(f.from,f.fromName)).join("")||`<p class="mut">Pas encore d'abonné.</p>`}
   <div class="row"><button data-tab="msg">✉ Mes messages</button></div>`;
@@ -923,6 +963,7 @@ async function loadNews(force){
       const t=Date.parse(String(it.pubDate||"").replace(" ","T")+"Z")||0;
       items.push({sum:plain(it.description||"").replace(/\s+/g," ").slice(0,150),title:plain(it.title).replace(/&#0?39;|&rsquo;|&#8217;/g,"’").replace(/&amp;/g,"&").replace(/&quot;|&#8220;|&#8221;/g,'"').slice(0,200),link:/^https:\/\//.test(it.link||"")?it.link:"",img:im,text:"",t,src:String(j.feed?.title||f.name).slice(0,40)});
     }}catch(e){}}));
+  try{const r=await fetch("newsimg.json?t="+Date.now(),{cache:"no-store"});if(r.ok){const o=await r.json();for(const n of items){const u=httpsU(o?.[nkey(n.title)]);if(u){n.img=u;newsImgC[nkey(n.title)]=u}}}}catch(e){}
   newsBusy=false; if(!items.length) return false;
   news={v:2,t:Date.now(),items:items.sort((a,b)=>b.t-a.t).slice(0,60)}; write("kiroku.news",news); return true;
 }
@@ -989,27 +1030,95 @@ async function refreshUpcoming(){
 
 
 /* ---------- Ambiances d'événements (Kiroku Studio) ---------- */
-const AMB={
- noel:{g:"radial-gradient(120% 50% at 50% 0%,#e5393338,transparent 70%),radial-gradient(90% 40% at 50% 100%,#2e7d3238,transparent 70%)",p:["❄","❅","❆","✦"]},
- nouvelan:{g:"radial-gradient(120% 50% at 50% 0%,#ffd54f30,transparent 70%),radial-gradient(90% 40% at 50% 100%,#7c4dff30,transparent 70%)",p:["✨","🎆","✦","🥂"]},
- stvalentin:{g:"radial-gradient(120% 55% at 50% 0%,#ff4d8d38,transparent 70%)",p:["❤","💗","💕","🌹"]},
- paques:{g:"radial-gradient(120% 50% at 50% 0%,#ffeb3b2a,transparent 70%),radial-gradient(90% 40% at 50% 100%,#8bc34a30,transparent 70%)",p:["🥚","🐣","🌷","🐰"]},
- halloween:{g:"radial-gradient(120% 55% at 50% 0%,#ff6d0038,transparent 70%),radial-gradient(90% 45% at 50% 100%,#6a1b9a40,transparent 70%)",p:["🎃","🦇","👻","🕸"]},
- ete:{g:"radial-gradient(120% 55% at 50% 0%,#ffb30038,transparent 70%),radial-gradient(90% 40% at 50% 100%,#00acc130,transparent 70%)",p:["☀","🌴","🌊","🍉"]},
- automne:{g:"radial-gradient(120% 50% at 50% 0%,#e6510038,transparent 70%)",p:["🍂","🍁","🍄","🌰"]},
- sakura:{g:"radial-gradient(120% 50% at 50% 0%,#f4809c38,transparent 70%)",p:["🌸","🌸","🌺","🌷"]}};
-let amb=read("kiroku.amb","");
-function applyAmb(id){
-  $("#amb")?.remove(); document.documentElement.dataset.amb=id||"";
-  const a=AMB[id]; if(!a) return;
-  const d=document.createElement("div"); d.id="amb"; d.setAttribute("aria-hidden","true"); d.style.background=a.g;
-  if(!matchMedia("(prefers-reduced-motion:reduce)").matches) for(let i=0;i<16;i++){const e=document.createElement("i");e.textContent=a.p[i%a.p.length];e.style.cssText=`left:${(i*6.4+Math.random()*4).toFixed(1)}%;animation-duration:${(9+Math.random()*9).toFixed(1)}s;animation-delay:-${(Math.random()*14).toFixed(1)}s;font-size:${(11+Math.random()*10).toFixed(0)}px;opacity:${(.22+Math.random()*.3).toFixed(2)}`;d.appendChild(e)}
-  document.body.appendChild(d);
+/* ===== Ambiances animées (moteur commun Kiroku / Studio) ===== */
+const AMBDEF={
+ noel:{name:"Noël",emoji:"🎄",msg:"Joyeux Noël !",glow:"radial-gradient(120% 50% at 50% 0%,#e5393338,transparent 70%),radial-gradient(90% 40% at 50% 100%,#2e7d3238,transparent 70%)",fx:"Neige et cadeaux qui s'ouvrent"},
+ nouvelan:{name:"Nouvel An",emoji:"🎆",msg:"Bonne année !",glow:"radial-gradient(120% 50% at 50% 0%,#ffd54f30,transparent 70%),radial-gradient(90% 40% at 50% 100%,#7c4dff30,transparent 70%)",fx:"Feux d'artifice"},
+ stvalentin:{name:"Saint-Valentin",emoji:"💘",msg:"Joyeuse Saint-Valentin !",glow:"radial-gradient(120% 55% at 50% 0%,#ff4d8d38,transparent 70%)",fx:"Cœurs qui montent"},
+ paques:{name:"Pâques",emoji:"🐣",msg:"Joyeuses Pâques !",glow:"radial-gradient(120% 50% at 50% 0%,#ffeb3b2a,transparent 70%),radial-gradient(90% 40% at 50% 100%,#8bc34a30,transparent 70%)",fx:"Œufs qui rebondissent, lapin"},
+ halloween:{name:"Halloween",emoji:"🎃",msg:"Joyeux Halloween !",glow:"radial-gradient(120% 55% at 50% 0%,#ff6d0038,transparent 70%),radial-gradient(90% 45% at 50% 100%,#6a1b9a40,transparent 70%)",fx:"Chauves-souris, fantômes, citrouilles"},
+ ete:{name:"Été",emoji:"🌴",msg:"Bon été !",glow:"radial-gradient(120% 55% at 50% 0%,#ffb30038,transparent 70%),radial-gradient(90% 40% at 50% 100%,#00acc130,transparent 70%)",fx:"Soleil, vagues et bulles"},
+ automne:{name:"Automne",emoji:"🍂",msg:"Bel automne !",glow:"radial-gradient(120% 50% at 50% 0%,#e6510038,transparent 70%)",fx:"Feuilles qui tourbillonnent"},
+ sakura:{name:"Printemps",emoji:"🌸",msg:"Bon printemps !",glow:"radial-gradient(120% 50% at 50% 0%,#f4809c38,transparent 70%)",fx:"Pétales de cerisier"}};
+const Amb=(()=>{
+  let root=null,timers=[];
+  const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)];
+  const W=()=>root?root.clientWidth||innerWidth:innerWidth, H=()=>root?root.clientHeight||innerHeight:innerHeight;
+  const el=(t,css)=>{const e=document.createElement("i");e.textContent=t;e.style.cssText="position:absolute;font-style:normal;line-height:1;will-change:transform,opacity;"+(css||"");root.appendChild(e);return e};
+  const box=css=>{const e=document.createElement("b");e.style.cssText="position:absolute;display:block;will-change:transform,opacity;"+css;root.appendChild(e);return e};
+  const go=(e,kf,o)=>{const a=e.animate(kf,{fill:"forwards",easing:"linear",...o});a.onfinish=()=>e.remove();return a};
+  const every=(ms,fn,first)=>{timers.push(setInterval(()=>{if(!document.hidden&&root)fn()},ms));if(first!=null)timers.push(setTimeout(()=>{if(root)fn()},first))};
+  const fall=(txt,o)=>{const e=el(txt,`left:${rnd(0,W())}px;top:-30px;font-size:${rnd(o.s0,o.s1)}px;opacity:${rnd(.45,.95)}`);
+    const dx=rnd(-o.sw,o.sw),h=H()+50,sw=o.swing;
+    go(e,sw?[{transform:"translate(0,0) rotate(0)"},{transform:`translate(${dx*.6}px,${h*.25}px) rotate(${o.r*.25}deg)`},{transform:`translate(${-dx*.4}px,${h*.5}px) rotate(${o.r*.5}deg)`},{transform:`translate(${dx}px,${h*.75}px) rotate(${o.r*.75}deg)`},{transform:`translate(${dx*.2}px,${h}px) rotate(${o.r}deg)`}]:[{transform:"translate(0,0) rotate(0)"},{transform:`translate(${dx}px,${h}px) rotate(${o.r}deg)`}],{duration:rnd(o.d0,o.d1),delay:o.pre?-rnd(0,o.d0):0});};
+  const burst=(x,y,list,n,spread)=>{for(let i=0;i<n;i++){const e=el(pick(list),`left:${x}px;top:${y}px;font-size:${rnd(14,24)}px`),a=rnd(0,6.283),d=rnd(spread*.4,spread);
+    go(e,[{transform:"translate(0,0) scale(.4)",opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d-40}px) scale(1.1)`,opacity:1,offset:.5},{transform:`translate(${Math.cos(a)*d*1.1}px,${Math.sin(a)*d+60}px) scale(.8)`,opacity:0}],{duration:rnd(900,1500),easing:"ease-out"})}};
+  const FX={
+   noel(){ for(let i=0;i<9;i++)fall(pick(["❄","❅","❆"]),{s0:10,s1:22,sw:60,d0:8000,d1:14000,r:200,swing:true,pre:true});
+     every(500,()=>fall(pick(["❄","❅","❆"]),{s0:10,s1:22,sw:60,d0:8000,d1:14000,r:200,swing:true}));
+     const gift=async()=>{const x=rnd(30,W()-70),y=H()*rnd(.55,.75),g=el("🎁",`left:${x}px;top:0;font-size:38px;opacity:0`);
+       const a=g.animate([{transform:"translateY(-60px)",opacity:0},{transform:`translateY(${y}px)`,opacity:1,offset:.55},{transform:`translateY(${y-34}px)`,offset:.7},{transform:`translateY(${y}px)`,offset:.82},{transform:`translateY(${y-12}px)`,offset:.92},{transform:`translateY(${y}px)`,opacity:1}],{duration:1500,fill:"forwards",easing:"ease-in"});
+       await a.finished.catch(()=>{}); if(!root)return;
+       const sh=g.animate([{transform:`translateY(${y}px) rotate(0)`},{transform:`translateY(${y}px) rotate(-14deg)`},{transform:`translateY(${y}px) rotate(14deg)`},{transform:`translateY(${y}px) rotate(-14deg)`},{transform:`translateY(${y}px) rotate(14deg)`},{transform:`translateY(${y}px) rotate(0) scale(1.25)`}],{duration:900,fill:"forwards"});
+       await sh.finished.catch(()=>{}); if(!root)return;
+       g.textContent="🎊"; burst(x+18,y+20,["🎉","✨","⭐","🎊","🎄","❤️"],16,150);
+       g.animate([{transform:`translateY(${y}px) scale(1.25)`,opacity:1},{transform:`translateY(${y-30}px) scale(1.5)`,opacity:0}],{duration:900,fill:"forwards"}).onfinish=()=>g.remove()};
+     every(9000,gift,1200)},
+   nouvelan(){ const fw=()=>{const x=rnd(40,W()-40),y=rnd(H()*.12,H()*.5),h=rnd(0,360),n=24;
+       const f=box(`left:${x}px;top:${y}px;width:14px;height:14px;margin:-7px;border-radius:50%;background:hsl(${h} 100% 70%);box-shadow:0 0 22px 8px hsl(${h} 100% 60%)`);go(f,[{transform:"scale(.2)",opacity:1},{transform:"scale(2.4)",opacity:0}],{duration:450});
+       for(let i=0;i<n;i++){const p=box(`left:${x}px;top:${y}px;width:5px;height:5px;margin:-2px;border-radius:50%;background:hsl(${h+rnd(-30,30)} 100% ${rnd(60,80)}%);box-shadow:0 0 8px hsl(${h} 100% 65%)`),a=i/n*6.283,d=rnd(60,120);
+         go(p,[{transform:"translate(0,0)",opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px)`,opacity:1,offset:.6},{transform:`translate(${Math.cos(a)*d*1.05}px,${Math.sin(a)*d+50}px)`,opacity:0}],{duration:rnd(1100,1600),easing:"ease-out"})}};
+     every(1500,fw,300); every(700,()=>fall("✨",{s0:10,s1:16,sw:30,d0:6000,d1:10000,r:60,swing:true}))},
+   stvalentin(){ const heart=pre=>{const e=el(pick(["❤","💗","💕","💖","🌹"]),`left:${rnd(0,W())}px;top:${H()}px;font-size:${rnd(14,32)}px;opacity:0`),dx=rnd(-50,50);
+       go(e,[{transform:"translate(0,0) scale(.6)",opacity:0},{transform:`translate(${dx}px,${-H()*.25}px) scale(1)`,opacity:.9,offset:.2},{transform:`translate(${-dx}px,${-H()*.55}px) scale(1.15)`,opacity:.8,offset:.5},{transform:`translate(${dx*.5}px,${-H()*.8}px) scale(1)`,opacity:.7,offset:.8},{transform:`translate(0,${-H()-60}px) scale(.9)`,opacity:0}],{duration:rnd(6000,10000),delay:pre?-rnd(0,6000):0})};
+     for(let i=0;i<8;i++)heart(true); every(600,()=>heart(false))},
+   paques(){ for(let i=0;i<8;i++)fall(pick(["🌷","🌼"]),{s0:12,s1:20,sw:40,d0:9000,d1:14000,r:120,swing:true,pre:true});
+     every(1800,()=>fall(pick(["🌷","🌼","🥚"]),{s0:12,s1:20,sw:40,d0:9000,d1:14000,r:120,swing:true}));
+     const hop=(t,size,dur,n)=>{const e=el(t,`left:0;top:${H()-size-14}px;font-size:${size}px`),w=W()+size*2,kf=[];const ltr=Math.random()<.5;
+       for(let i=0;i<=n*2;i++){const x=ltr?-size+w*i/(n*2):w-size-w*i/(n*2);kf.push({transform:`translate(${x}px,${i%2?-rnd(40,70):0}px) rotate(${i%2?-12:8}deg)`,easing:i%2?"ease-out":"ease-in"})}
+       go(e,kf,{duration:dur})};
+     every(5000,()=>hop(pick(["🥚","🐣","🐥"]),30,6500,7),800); every(13000,()=>hop("🐰",42,9000,6),4000)},
+   halloween(){ [["🎃","left:6px"],["🎃","right:6px"]].forEach(([t,s])=>{const p=el(t,s+";bottom:62px;font-size:34px;filter:drop-shadow(0 0 12px #ff8a00)");p.animate([{filter:"drop-shadow(0 0 4px #ff8a00)",transform:"scale(1)"},{filter:"drop-shadow(0 0 18px #ffb300)",transform:"scale(1.1)"}],{duration:1400,iterations:Infinity,direction:"alternate",easing:"ease-in-out"})});
+     const bat=()=>{const ltr=Math.random()<.5,y=rnd(H()*.08,H()*.5),w=W()+80,kf=[];for(let i=0;i<=10;i++){const x=ltr?-40+w*i/10:W()+40-w*i/10;kf.push({transform:`translate(${x}px,${y+Math.sin(i*1.3)*40}px) scaleX(${ltr?-1:1}) scaleY(${i%2?.55:1})`})}
+       go(el("🦇",`left:0;top:0;font-size:${rnd(20,32)}px;opacity:.9`),kf,{duration:rnd(4500,7000)})};
+     const ghost=()=>{const x=rnd(20,W()-50),e=el("👻",`left:${x}px;top:${H()}px;font-size:${rnd(28,40)}px;opacity:0`);
+       go(e,[{transform:"translate(0,0)",opacity:0},{transform:`translate(30px,${-H()*.25}px)`,opacity:.7,offset:.25},{transform:`translate(-30px,${-H()*.5}px)`,opacity:.7,offset:.6},{transform:`translate(20px,${-H()*.8}px)`,opacity:0}],{duration:9000,easing:"ease-in-out"})};
+     every(2800,bat,500); every(5500,ghost,1500)},
+   ete(){ const sun=el("☀️","right:10px;top:8px;font-size:44px;filter:drop-shadow(0 0 16px #ffb300)");sun.animate([{transform:"rotate(0)"},{transform:"rotate(360deg)"}],{duration:24000,iterations:Infinity,easing:"linear"});
+     const wv=box("left:0;right:0;bottom:0;height:34px;opacity:.55;background:repeating-radial-gradient(circle at 20px 38px,transparent 0 14px,#29b6f6aa 15px 17px,transparent 18px 28px) 0 0/40px 34px");wv.animate([{backgroundPositionX:"0px"},{backgroundPositionX:"80px"}],{duration:3200,iterations:Infinity,easing:"linear"});
+     const bub=()=>{const s=rnd(6,16),e=box(`left:${rnd(0,W())}px;top:${H()}px;width:${s}px;height:${s}px;border-radius:50%;border:1.5px solid #bfefffcc;background:#ffffff22`);go(e,[{transform:"translate(0,0)",opacity:.9},{transform:`translate(${rnd(-30,30)}px,${-H()*.9}px)`,opacity:0}],{duration:rnd(6000,10000)})};
+     for(let i=0;i<6;i++)bub(); every(800,bub); every(7000,()=>fall(pick(["🍉","🌴","🏐","🍦"]),{s0:20,s1:28,sw:20,d0:7000,d1:10000,r:140,swing:false}),2000)},
+   automne(){ const leaf=pre=>fall(pick(["🍂","🍁","🍂","🍃"]),{s0:16,s1:30,sw:110,d0:7000,d1:12000,r:540,swing:true,pre});
+     for(let i=0;i<9;i++)leaf(true); every(650,()=>leaf(false)); every(11000,()=>fall("🍄",{s0:22,s1:26,sw:10,d0:6000,d1:8000,r:20,swing:false}),3000)},
+   sakura(){ const petal=pre=>{const s=rnd(8,15),e=box(`left:${rnd(-40,W())}px;top:-20px;width:${s}px;height:${s*.7}px;border-radius:100% 0 100% 0;background:linear-gradient(135deg,#ffc1d6,#ff8fb3);opacity:${rnd(.6,.95)}`),dx=rnd(80,220),h=H()+40;
+       go(e,[{transform:"translate(0,0) rotate(0)"},{transform:`translate(${dx*.3}px,${h*.3}px) rotate(160deg) rotateX(50deg)`},{transform:`translate(${dx*.5}px,${h*.55}px) rotate(300deg) rotateX(-20deg)`},{transform:`translate(${dx*.8}px,${h*.8}px) rotate(480deg) rotateX(60deg)`},{transform:`translate(${dx}px,${h}px) rotate(640deg)`}],{duration:rnd(7000,12000),delay:pre?-rnd(0,7000):0})};
+     for(let i=0;i<12;i++)petal(true); every(450,()=>petal(false)); every(8000,()=>fall("🌸",{s0:18,s1:26,sw:90,d0:8000,d1:11000,r:300,swing:true}),1500)}
+  };
+  return{
+    stop(){timers.forEach(t=>{clearInterval(t);clearTimeout(t)});timers=[];if(root){root.remove();root=null}},
+    start(id,host,o){this.stop();const d=AMBDEF[id];if(!d||!host)return;
+      root=document.createElement("div");root.className="ambfx";root.setAttribute("aria-hidden","true");
+      root.style.cssText=(o&&o.fixed?"position:fixed;z-index:2;":"position:absolute;z-index:1;")+"inset:0;pointer-events:none;overflow:hidden;background:"+d.glow;
+      host.appendChild(root);
+      if(matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+      try{FX[id]&&FX[id]()}catch(e){}}
+  };
+})();
+
+let amb=read("kiroku.amb2",{id:"",msg:""});
+if(typeof amb!=="object"||!amb) amb={id:"",msg:""};
+function applyAmb(a){
+  Amb.stop(); document.documentElement.dataset.amb=a.id||"";
+  if(AMBDEF[a.id]) Amb.start(a.id,document.body,{fixed:true});
 }
 async function loadAmb(){
   try{const r=await fetch("theme.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok) return;
-    const j=await r.json(), id=AMB[j.id]?j.id:""; if(id!==amb){amb=id;write("kiroku.amb",amb);applyAmb(amb)}}catch(e){}
+    const j=await r.json(), id=AMBDEF[j.id]?j.id:"", msg=String(j.msg||"").slice(0,80);
+    if(id!==amb.id||msg!==amb.msg){const was=amb.id;amb={id,msg};write("kiroku.amb2",amb);if(was!==id)applyAmb(amb);if(tab==="home"&&!$("#dlg").open)home()}}catch(e){}
 }
+const ambDay=()=>new Date().toISOString().slice(0,10);
+const ambBanner=()=>{const d=AMBDEF[amb.id]; if(!d) return ""; let seen=""; try{seen=localStorage.getItem("kiroku.ambx")}catch(e){}
+  if(seen===amb.id+ambDay()) return ""; return `<div class="ambn"><span>${d.emoji}</span><b>${esc(amb.msg||d.msg)}</b><button data-ambx aria-label="Fermer">✕</button></div>`};
 applyAmb(amb); loadAmb();
 /* ---------- Coups de coeur (Kiroku Studio) ---------- */
 let gems=read("kiroku.gems",[]), gemsT=0;
@@ -1125,7 +1234,7 @@ const ytCmd=(sec,func,args)=>{try{sec.querySelector("iframe")?.contentWindow.pos
 const isSaved=id=>reelSaved.some(x=>x.id===id);
 function slideHtml(m,i){
   const t=ytOf(m), sv=isSaved(m.id), g=(m.genres||[]).slice(0,3).map(x=>GENRES[x]||x).join(" · ");
-  return `<section class="reel" data-ri="${i}" data-y="${t.y}" data-id="${m.id}"><div class="rbg" style="background-image:url('https://i.ytimg.com/vi/${t.y}/hqdefault.jpg')"></div><div class="rvid"><div class="rplay"></div><div class="rtouch" data-rtap></div></div>
+  return `<section class="reel" data-ri="${i}" data-y="${t.y}" data-id="${m.id}"><div class="rbg" ${bg(m.coverImage?.extraLarge||m.coverImage?.large)||`style="background-image:url('https://i.ytimg.com/vi/${t.y}/mqdefault.jpg')"`}></div><div class="rvid" style="background-image:url('https://i.ytimg.com/vi/${t.y}/mqdefault.jpg')"><div class="rplay"></div><div class="rtouch" data-rtap></div></div>
   <div class="rinfo"><span class="rbadge">${t.l==="VF"?"VF":t.l==="VOSTFR"?"VOSTFR":"VO"}</span><b>${esc(title(m))}</b><small>${esc([info(m),m.averageScore?"★ "+(m.averageScore/10).toFixed(1):"",g].filter(Boolean).join(" · "))}</small><div class="row"><button class="on" data-rsheet="${m.id}">Voir la fiche</button><a class="chip" href="https://www.youtube.com/watch?v=${esc(t.y)}" target="_blank" rel="noopener">YouTube ↗</a></div></div>
   <div class="rside"><button class="rb" data-rsound aria-label="Son">${reelMuted?SV.mute:SV.sound}</button><button class="rb save ${sv?"on":""}" data-rsave="${m.id}" aria-label="Enregistrer cette bande-annonce">${SV.mark}<small>${sv?"Enregistré":"Enregistrer"}</small></button></div></section>`;
 }
@@ -1306,7 +1415,7 @@ async function onAuth(u){
     try{localStorage.setItem("kiroku.acctOk",acct.uid)}catch(e){}
     gateHide(); await syncNow();
     if(!prof.name){prof={...prof,name:((acct.email||"").split("@")[0]||"Fan d'anime").slice(0,24),t:Date.now()};write("kiroku.profile",prof);applyProfile()}
-    listen(); publishProfile(); syncNow();
+    listen(); publishProfile(); syncNow(); presenceBeat(); installBeat();
   }else{
     try{localStorage.removeItem("kiroku.acctOk")}catch(e){}
     if(fbCfg) gateForm();
@@ -1333,7 +1442,7 @@ async function syncNow(){
       const d=snap.data(); let rl={},rt={};
       try{rl=JSON.parse(d.list||"{}");rt=JSON.parse(d.tomb||"{}")}catch(e){}
       mergeRemote(rl,rt); save();
-      try{const rp=d.prof?JSON.parse(d.prof):null; if(rp&&(!prof.name||(+rp.t||0)>(+prof.t||0))){prof={...prof,name:String(rp.name||prof.name||"").slice(0,24),color:Object.values(COLOR_CHOICES).includes(rp.color)?rp.color:prof.color,photoSm:okUrl(rp.photoSm)?rp.photoSm:prof.photoSm,photo:prof.photo||(okUrl(rp.photoSm)?rp.photoSm:""),t:+rp.t||0};write("kiroku.profile",prof);applyProfile()}}catch(e){}
+      try{const rp=d.prof?JSON.parse(d.prof):null; if(rp&&(!prof.name||(+rp.t||0)>(+prof.t||0))){prof={...prof,name:String(rp.name||prof.name||"").slice(0,24),color:okColor(rp.color)?rp.color:prof.color,photoSm:okUrl(rp.photoSm)?rp.photoSm:prof.photoSm,photo:prof.photo||(okUrl(rp.photoSm)?rp.photoSm:""),t:+rp.t||0};write("kiroku.profile",prof);applyProfile()}}catch(e){}
       try{
         if((+d.reelT||0)>reelT){const rr=JSON.parse(d.reels||"[]");reelSaved=rr.filter(x=>x&&Number.isInteger(x.id)&&/^[\w-]{6,20}$/.test(x.y||"")).slice(0,200).map(x=>({id:x.id,t:String(x.t||"").slice(0,120),y:x.y,l:String(x.l||"VO").slice(0,8),c:/^https:\/\//.test(x.c||"")?x.c:""}));reelT=+d.reelT;write("kiroku.reels",reelSaved);write("kiroku.reelT",reelT)}
         if((+d.favT||0)>favT){const ff=JSON.parse(d.fav||"[]");fav=ff.filter(x=>x&&Number.isInteger(x.id)&&x.t).slice(0,10).map(x=>({id:x.id,t:String(x.t).slice(0,120),c:/^https:\/\//.test(x.c||"")?x.c:""}));favT=+d.favT;write("kiroku.top10",fav);write("kiroku.favT",favT)}
@@ -1538,7 +1647,7 @@ async function accAction(kind){
   try{
     if(kind==="new"){
       if(!$("#accok").checked){say("Coche la case pour accepter l'enregistrement de tes données.");return}
-      say("Création du compte…"); await fb.U.createUserWithEmailAndPassword(fb.auth,em,pw);
+      say("Création du compte…"); await fb.U.createUserWithEmailAndPassword(fb.auth,em,pw); tutoFlag();
     }else if(kind==="in"){say("Connexion…");await fb.U.signInWithEmailAndPassword(fb.auth,em,pw)}
     else if(kind==="reset"){if(!em){say("Écris d'abord ton adresse e-mail.");return}await fb.U.sendPasswordResetEmail(fb.auth,em);say("E-mail de réinitialisation envoyé.")}
     else if(kind==="out"){await doSignOut()}
@@ -1550,6 +1659,7 @@ async function accAction(kind){
       for(const d of dl.docs){const ms=await S.getDocs(S.collection(fb.db,"dms",d.id,"messages")); for(const m of ms.docs) if(m.data().from===u.uid) await S.deleteDoc(m.ref); await S.deleteDoc(d.ref)}
       for(const f of ["from","to"]){const fl=await S.getDocs(S.query(S.collection(fb.db,"follows"),S.where(f,"==",u.uid)));for(const d of fl.docs) await S.deleteDoc(d.ref)}
       {const al=await S.getDocs(S.query(S.collection(fb.db,"activity"),S.where("uid","==",u.uid)));for(const d of al.docs) await S.deleteDoc(d.ref)}
+      for(const c of ["presence","installs"]) await S.deleteDoc(S.doc(fb.db,c,u.uid)).catch(()=>{});
       await S.deleteDoc(S.doc(fb.db,"profiles",u.uid)); await S.deleteDoc(S.doc(fb.db,"users",u.uid));
       await fb.U.deleteUser(u);
     }
@@ -1588,7 +1698,7 @@ async function gateAction(kind){
       if(nm.length<2){say("Choisis un pseudo (2 caractères minimum).");return}
       if(!$("#gok").checked){say("Coche la case pour accepter l'enregistrement de tes données.");return}
       say("Création du compte…"); prof={...prof,name:nm,t:Date.now()}; write("kiroku.profile",prof); applyProfile();
-      await fb.U.createUserWithEmailAndPassword(fb.auth,em,pw);
+      await fb.U.createUserWithEmailAndPassword(fb.auth,em,pw); tutoFlag();
     }else{say("Connexion…");await fb.U.signInWithEmailAndPassword(fb.auth,em,pw)}
   }catch(e){say(fbError(e))}
 }
@@ -1604,22 +1714,35 @@ if(!acctFlag()) gateShow(`<div class="gbox"><div class="glogo">記 Kiro<span>ku<
 setTimeout(fbInit,150);
 
 /* ---------- Profil ---------- */
-const COLOR_CHOICES={Ambre:"#ffb547",Violet:"#b98cff",Bleu:"#55aaff",Vert:"#4fd18b",Rose:"#ff7ab8",Rouge:"#ff6b6b",Turquoise:"#3fd6d0"};
+const COLOR_CHOICES={Ambre:"#ffb547",Orange:"#ff8a3d",Corail:"#ff6f61",Rouge:"#ff5252",Bordeaux:"#d1495b",Framboise:"#e91e63",Rose:"#ff7ab8",Fuchsia:"#e040fb",Violet:"#b98cff",Lavande:"#c3a6ff",Indigo:"#7986ff",Bleu:"#55aaff",Ciel:"#4fc3f7",Lagon:"#26c6da",Turquoise:"#3fd6d0",Menthe:"#4dd0a1",Vert:"#4fd18b",Citron:"#c6e04a",Jaune:"#ffe14d",Or:"#e8c05a","Pêche":"#ffb199",Sable:"#d9b99b",Argent:"#cfd8dc",Blanc:"#f5f5f5"};
+const okColor=c=>/^#[0-9a-f]{6}$/i.test(c||"");
 let prof=read("kiroku.profile",{}), draft={};
 function applyProfile(){
-  const c=Object.values(COLOR_CHOICES).includes(prof.color)?prof.color:"#ffb547";
+  const c=okColor(prof.color)?prof.color:"#ffb547";
   document.documentElement.style.setProperty("--acc",c);
   const b=$("#me"); b.textContent=prof.photo?"":(prof.name||"?")[0].toUpperCase(); b.style.backgroundImage=okUrl(prof.photo)?`url('${prof.photo}')`:"";
 }
-function profileForm(){
-  draft={...prof};
-  showDialog(`<h3>Modifier le profil</h3><div class="center"><div class="avatar" id="pprev" ${bg(draft.photo)}></div></div>
-  <label for="pfile">Photo de profil</label><input type="file" id="pfile" accept="image/*">
-  <label for="pname">Pseudo</label><input type="text" id="pname" maxlength="24" value="${esc(draft.name||"")}">
-  <label>Couleur de l'appli</label><div class="colors">${Object.entries(COLOR_CHOICES).map(([n,c])=>`<button data-color="${c}" aria-label="${n}" class="${(draft.color||"#ffb547")===c?"sel":""}" style="background:${c}"></button>`).join("")}</div>
-  <div class="row"><button class="on" data-psave>Enregistrer</button></div>`);
+let pimg=null;
+function photoDraw(c,size){
+  const g=c.getContext("2d"); c.width=c.height=size; g.fillStyle="#222"; g.fillRect(0,0,size,size); if(!pimg) return;
+  const k=Math.max(size/pimg.naturalWidth,size/pimg.naturalHeight)*(+draft.pz||1), w=pimg.naturalWidth*k, h=pimg.naturalHeight*k;
+  const x=-(w-size)*(.5+(+draft.px||0)/2), y=-(h-size)*(.5+(+draft.py||0)/2);
+  g.drawImage(pimg,x,y,w,h);
 }
-function profileSave(){draft.name=$("#pname").value.trim();draft.t=Date.now();prof=draft;queueSync();write("kiroku.profile",prof);applyProfile();queueProfile();$("#dlg").close()}
+function photoLoad(src){return new Promise(res=>{if(!src){pimg=null;return res()}const im=new Image();im.onload=()=>{pimg=im;res()};im.onerror=()=>{pimg=null;res()};im.src=src})}
+const photoPrev=()=>{const c=$("#pcv");if(c){photoDraw(c,340);const d=$("#pctl");if(d)d.hidden=!pimg}};
+async function profileForm(){
+  draft={pz:1,px:0,py:0,...prof}; await photoLoad(draft.photoSrc||draft.photo);
+  const cur=draft.color||"#ffb547", isCust=okColor(cur)&&!Object.values(COLOR_CHOICES).includes(cur);
+  showDialog(`<h3>Modifier le profil</h3><canvas id="pcv" class="pcv" aria-label="Aperçu de la photo"></canvas>
+  <div class="row" style="justify-content:center"><label class="lbtn" for="pfile">📷 Choisir une photo</label>${draft.photo||draft.photoSrc?`<button data-prm>Retirer</button>`:""}</div><input type="file" id="pfile" accept="image/*" hidden>
+  <div class="pctl" id="pctl" ${pimg?"":"hidden"}><span>Zoom</span><input type="range" id="pz" min="1" max="3" step="0.01" value="${+draft.pz||1}"><span>Gauche / droite</span><input type="range" id="px" min="-1" max="1" step="0.01" value="${+draft.px||0}"><span>Haut / bas</span><input type="range" id="py" min="-1" max="1" step="0.01" value="${+draft.py||0}"></div>
+  <label for="pname">Pseudo</label><input type="text" id="pname" maxlength="24" value="${esc(draft.name||"")}">
+  <label>Couleur de l'appli</label><div class="colors">${Object.entries(COLOR_CHOICES).map(([n,c])=>`<button data-color="${c}" aria-label="${n}" title="${n}" class="${cur===c?"sel":""}" style="background:${c}"></button>`).join("")}<label class="cust ${isCust?"sel":""}" title="Couleur personnalisée"><input type="color" id="pcust" value="${okColor(cur)?cur:"#ffb547"}" aria-label="Couleur personnalisée"></label></div>
+  <div class="row"><button class="on" data-psave>Enregistrer</button></div>`);
+  photoPrev();
+}
+function profileSave(){draft.name=$("#pname").value.trim();if(pimg){const c=document.createElement("canvas");photoDraw(c,320);draft.photo=c.toDataURL("image/jpeg",.86);const c2=document.createElement("canvas");photoDraw(c2,96);draft.photoSm=c2.toDataURL("image/jpeg",.72)}else{draft.photo="";draft.photoSm="";draft.photoSrc=""}draft.t=Date.now();prof=draft;queueSync();write("kiroku.profile",prof);applyProfile();queueProfile();$("#dlg").close()}
 
 /* ---------- Studio d'animation ---------- */
 let st=null;
@@ -1885,7 +2008,7 @@ document.addEventListener("click",ev=>{
   else if("anndel" in d){if(confirm("Supprimer cette annonce ?"))fb.S.deleteDoc(fb.S.doc(fb.db,"announcements",d.anndel)).catch(e=>alert(fbError(e)))}
   else if("pedit" in d) profileForm();
   else if("psave" in d) profileSave();
-  else if("color" in d){draft.color=d.color;document.querySelectorAll("[data-color]").forEach(b=>b.classList.toggle("sel",b===t))}
+  else if("color" in d){draft.color=d.color;document.querySelectorAll("[data-color]").forEach(b=>b.classList.toggle("sel",b===t));document.querySelector(".colors .cust")?.classList.remove("sel");document.documentElement.style.setProperty("--acc",d.color)}
   else if("export" in d){
     const a=document.createElement("a");
     a.href=URL.createObjectURL(new Blob([JSON.stringify(list)],{type:"application/json"}));
@@ -1920,8 +2043,9 @@ document.addEventListener("change",async ev=>{
   else if(t.id==="mpic"&&t.files[0]) shrink(t.files[0]);
   else if(t.id==="pfile"&&t.files[0]){
     const im=new Image(), url=URL.createObjectURL(t.files[0]);
-    im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=320;const k=Math.max(320/im.width,320/im.height);
-      c.getContext("2d").drawImage(im,(320-im.width*k)/2,(320-im.height*k)/2,im.width*k,im.height*k);draft.photo=c.toDataURL("image/jpeg",.85);const s2=document.createElement("canvas");s2.width=s2.height=96;s2.getContext("2d").drawImage(c,0,0,96,96);draft.photoSm=s2.toDataURL("image/jpeg",.7);URL.revokeObjectURL(url);$("#pprev").style.backgroundImage=`url('${draft.photo}')`};
+    im.onload=()=>{const k=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+      draft.photoSrc=c.toDataURL("image/jpeg",.85);draft.pz=1;draft.px=0;draft.py=0;URL.revokeObjectURL(url);
+      ["pz","px","py"].forEach((id,n)=>{const e=$("#"+id);if(e)e.value=n?0:1});photoLoad(draft.photoSrc).then(photoPrev)};
     im.src=url;
   }
   else if(t.id==="status"){
@@ -1959,6 +2083,63 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;if(ta
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
 const refresh=()=>loadCat().then(changed=>{if(changed&&!$("#dlg").open)idle(render)});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
+
+/* ---------- Tutoriel (après création du compte) ---------- */
+const TUTO=[
+ ["👋","Bienvenue sur Kiroku","Ton carnet d'animes : suis ce que tu regardes, note tes épisodes et retrouve tout sur tous tes appareils. Ce petit tour dure 30 secondes."],
+ ["🏠","Accueil","Tes animes en cours, ceux qui sont à jour avec la date du prochain épisode, et les suites à venir. Touche « + » pour marquer un épisode vu."],
+ ["🧭","Explorer","Cherche n'importe quel anime, filtre par genre (icône à droite de la recherche) et découvre les recommandations, les coups de cœur et le top du mois."],
+ ["🎬","Trailers","Fais défiler des bandes-annonces au hasard, en français quand c'est possible. Touche le repère pour en enregistrer une."],
+ ["📚","Biblio","Ta liste (en cours, à voir, terminé, revisionnage…), ton journal, l'agenda des sorties et ton classement par année."],
+ ["👤","Profil","Tes stats, ton top 10, tes abonnés et tes messages. L'engrenage ouvre les Paramètres : photo, pseudo, couleur, sauvegarde."],
+ ["🔔","En haut à droite","Les actualités, les notifications (annonces, nouveaux ajouts) et les messages de tes amis. C'est parti !"]];
+let tutoI=0;
+function tutoShow(){
+  tutoI=0; $("#tuto")?.remove(); const d=document.createElement("div"); d.id="tuto"; d.setAttribute("role","dialog"); d.setAttribute("aria-modal","true"); document.body.appendChild(d); tutoDraw();
+}
+function tutoDraw(){
+  const d=$("#tuto"); if(!d) return; const [e,h,t]=TUTO[tutoI], last=tutoI===TUTO.length-1;
+  d.innerHTML=`<div class="tc"><div class="te" key="${tutoI}">${e}</div><h3>${h}</h3><p>${t}</p><div class="td">${TUTO.map((_,i)=>`<i class="${i===tutoI?"on":""}"></i>`).join("")}</div><div class="tb">${last?"":`<button class="skip" data-tutoskip>Passer</button>`}<button class="on" data-tutonext>${last?"Commencer":"Suivant"}</button></div></div>`;
+}
+const tutoFlag=()=>setTimeout(tutoShow,900);
+
+/* ---------- Maintenance, présence, installations ---------- */
+async function loadMaint(){
+  try{const r=await fetch("maintenance.json?t="+Date.now(),{cache:"no-store"}); const m=$("#maint"); if(!m) return;
+    const j=r.ok?await r.json():null;
+    if(j&&j.on){m.hidden=false;m.innerHTML=`<span>🛠</span><span><b>Maintenance en cours.</b> ${esc(String(j.text||"").slice(0,300))}</span>`}else{m.hidden=true;m.innerHTML=""}}catch(e){}
+}
+loadMaint(); setInterval(()=>{if(!document.hidden)loadMaint()},120000);
+function presenceBeat(){
+  if(!acct||!fb||document.hidden) return;
+  fb.S.setDoc(fb.S.doc(fb.db,"presence",acct.uid),{t:Date.now(),n:(prof.name||"").slice(0,24)}).catch(()=>{});
+}
+setInterval(presenceBeat,60000); document.addEventListener("visibilitychange",()=>{if(!document.hidden){presenceBeat();loadMaint()}});
+function installBeat(){
+  if(!acct||!fb) return;
+  const std=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true; if(!std) return;
+  let last=0; try{last=+localStorage.getItem("kiroku.instT")||0}catch(e){}
+  if(Date.now()-last<864e5) return;
+  const ua=/android/i.test(navigator.userAgent)?"android":/iphone|ipad/i.test(navigator.userAgent)?"ios":"autre";
+  fb.S.setDoc(fb.S.doc(fb.db,"installs",acct.uid),{t:Date.now(),p:ua}).then(()=>{try{localStorage.setItem("kiroku.instT",String(Date.now()))}catch(e){}}).catch(()=>{});
+}
+window.addEventListener("appinstalled",()=>{try{localStorage.removeItem("kiroku.instT")}catch(e){}setTimeout(installBeat,1500)});
+
+/* ---------- Nouveaux boutons (v14) ---------- */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-ambx],[data-tutonext],[data-tutoskip],[data-tuto],[data-prm]"); if(!t) return;
+  if(t.matches("[data-ambx]")){try{localStorage.setItem("kiroku.ambx",amb.id+ambDay())}catch(x){}t.closest(".ambn")?.remove()}
+  else if(t.matches("[data-tutonext]")){if(tutoI<TUTO.length-1){tutoI++;tutoDraw()}else $("#tuto")?.remove()}
+  else if(t.matches("[data-tutoskip]")) $("#tuto")?.remove();
+  else if(t.matches("[data-tuto]")) tutoShow();
+  else if(t.matches("[data-prm]")){pimg=null;draft.photo="";draft.photoSm="";draft.photoSrc="";photoPrev();t.remove()}
+});
+document.addEventListener("input",e=>{
+  const t=e.target; if(!t.id) return;
+  if(t.id==="pz"||t.id==="px"||t.id==="py"){draft[t.id]=+t.value;photoPrev()}
+  else if(t.id==="pcust"){draft.color=t.value;document.querySelectorAll("[data-color]").forEach(b=>b.classList.remove("sel"));t.closest(".cust")?.classList.add("sel");document.documentElement.style.setProperty("--acc",t.value)}
+});
+
 applyProfile(); render(); refresh(); updateBell(); weeklyRecap();
 </script>
 </body>
