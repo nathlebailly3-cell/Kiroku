@@ -256,6 +256,16 @@ details.danger{margin-top:10px;border:1px solid var(--line);border-radius:14px;p
 .reel .rbg{filter:blur(34px) brightness(.5) saturate(1.25)}
 .reel .rinfo{position:absolute!important;left:0!important;right:0!important;top:calc(50% + 28.2cqw + 14px)!important;bottom:auto!important;padding:0 130px 0 16px!important}
 .reel .rside{position:absolute!important;right:12px!important;left:auto!important;top:calc(50% + 28.2cqw + 10px)!important;padding:0!important;flex-direction:row!important}
+
+.convs{margin-top:6px}.conv{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .15s}.conv:active{background:#ffffff0d}
+.conv .avatar{width:50px;height:50px;font-size:20px;flex:none}.conv .cm{flex:1;min-width:0}.conv .cr{display:flex;justify-content:space-between;align-items:center;gap:8px}.conv .cr b{font-size:16px}.conv .cr small{color:var(--mut)}
+.conv .pv{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.conv.new .pv,.conv.new .cr b{color:var(--fg,#fff);font-weight:700}.conv .ud{width:11px;height:11px;border-radius:50%;background:var(--acc);flex:none}
+.chat{display:flex;flex-direction:column;min-height:calc(100dvh - 190px)}.chead{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5;padding:8px 0;background:var(--bg);border-bottom:1px solid var(--line)}.chead{justify-content:flex-start!important}.chead b{font-size:17px;cursor:pointer;flex:1}.chead .avatar{width:38px;height:38px;font-size:16px}
+#thread{flex:1;padding:8px 0 12px}.dsep{text-align:center;margin:14px 0 6px}.dsep span{background:var(--card);color:var(--mut);font-size:12px;padding:4px 12px;border-radius:999px}
+.bubble{max-width:80%;border-radius:20px 20px 20px 6px;margin:3px 0;padding:9px 14px}.bubble.me{border-radius:20px 20px 6px 20px;background:var(--acc);color:#10131a}.bubble.me small{color:#10131a99}
+.bubble.card{display:flex;gap:10px;align-items:center;cursor:pointer;padding:8px 12px 8px 8px;position:relative;min-width:230px}.bubble.card .cover{width:54px;height:78px;border-radius:10px;flex:none;background-size:cover;background-position:center}.bubble.card .txt{display:flex;flex-direction:column;gap:2px;min-width:0}.bubble.card .hm{position:absolute;right:12px;bottom:6px}
+.chatbar{display:flex;gap:8px;align-items:flex-end;position:sticky;bottom:88px;z-index:5;background:var(--bg);padding:8px 0}.chatbar textarea{flex:1;min-height:46px;max-height:120px;border-radius:24px;padding:12px 18px;resize:none}.sendb{width:46px;height:46px;border-radius:50%;background:var(--acc);color:#10131a;border:0;display:grid;place-items:center;padding:0;flex:none}
+button.sm{padding:8px 14px;min-height:0;font-size:13px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -772,11 +782,13 @@ function settingsTab(){
   <div class="row"><button data-export>Exporter</button><button data-import>Importer</button></div>
   <input type="file" id="file" accept=".json,application/json" hidden>
   ${memOnly?`<p class="msg">Ce navigateur bloque l'enregistrement : exporte ta liste avant de fermer.</p>`:""}
+  <h2>Apparence</h2><div class="row"><button data-ambtoggle>${ambOff()?"🔕 Ambiances de fête : désactivées":"🎉 Ambiances de fête : activées"}</button></div>
   <h2>Application</h2><div class="row">${installEvt?`<button class="on" data-install>Installer l'application</button>`:""}<button data-tuto>Revoir le tutoriel</button></div>
   <h2>À propos</h2><p class="mut"><small>Kiroku est gratuit et sans publicité. Les données et les images des animes viennent de <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Kiroku n'est affilié à aucun service de streaming.</small></p>`;
 }
 let meView="profile";
-const userLine=(id,n)=>`<div class="line who" data-user="${esc(id)}"><div class="avatar">${esc((n||"?")[0].toUpperCase())}</div><div class="txt"><b>${esc(n||"Utilisateur")}</b></div></div>`;
+const fbBtn=(id,n)=>acct&&id!==acct.uid&&followers.some(f=>f.from===id)&&!following.has(id)?`<button class="on sm" data-follow="${esc(id)}" data-fname="${esc(n||"")}">Suivre en retour</button>`:"";
+const userLine=(id,n)=>`<div class="line who" data-user="${esc(id)}"><div class="avatar">${esc((n||"?")[0].toUpperCase())}</div><div class="txt"><b>${esc(n||"Utilisateur")}</b></div>${fbBtn(id,n)}</div>`;
 function favPage(){return favHtml()+`<p class="mut"><small>Astuce : sur la fiche d'un anime, touche « ☆ Top 10 » pour l'ajouter ici.</small></p>`}
 function socialPage(){
   if(!fbErr&&!fbCfg) return `<h2>Social</h2><p class="mut">Chargement…</p>`;
@@ -849,7 +861,7 @@ function favPicker(){showDialog(`<h3>Ajouter à mon top 10</h3><input type="sear
 
 /* ---------- Notifications ---------- */
 let notifs=read("kiroku.notifs",[]), nseen=read("kiroku.nseen",[]), nfilter="all", epLog=read("kiroku.eplog",[]);
-const NK={ep:"Nouvel épisode",rec:"Récap",ann:"Annonce",add:"Nouvel ajout",msg:"Message",seq:"Notification",fol:"Notification"};
+const NK={ep:"Nouvel épisode",rec:"Récap",ann:"Annonce",add:"Nouvel ajout",msg:"Message",seq:"Notification",fol:"Nouvel abonné"};
 // le créateur a ajouté un anime : on prévient (la 1re fois, on mémorise l'existant sans notifier)
 function checkAdds(){
   const ids=Object.values(cat).filter(m=>m.id<0).map(m=>m.id), seenA=read("kiroku.adds",null);
@@ -870,8 +882,8 @@ function updateBell(){const b=$("#bellbtn");if(b)b.classList.toggle("dot",notifs
 function notifTab(){
   const L=notifs.filter(n=>nfilter==="all"||n.k===nfilter||(nfilter==="ann"&&n.k==="add"));
   $("#main").innerHTML=`<div class="pagehead"><button data-tab="home" aria-label="Retour">←</button><h2>Notifications</h2><button class="del" data-nclear aria-label="Tout supprimer"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg></span></button></div>
-  <div class="nchips">${[["all","Tout"],["ep","Épisodes"],["rec","Récaps"],["ann","Annonces"]].map(([k,l])=>`<button data-nf="${k}" class="${nfilter===k?"on":""}">${l}</button>`).join("")}</div>`+
-  (L.length?L.map(n=>{if(n.mid)favPh({id:n.mid,t:n.title,c:n.cover||""});return `<div class="notif" ${n.mid?`data-open="${n.mid}"`:""}><span class="nd ${n.r?"off":""}"></span>${n.cover?`<div class="cover" ${bg(n.cover)}></div>`:""}<div style="flex:1;min-width:0"><div class="nk"><span>${NK[n.k]||"Notification"}</span><small>${ago(n.t)}</small></div><b>${esc(n.title)}</b><p>${esc(n.text)}</p></div><button class="x" data-ndel="${esc(n.key)}" aria-label="Supprimer"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg></span></button></div>`}).join(""):`<p class="msg">Aucune notification pour le moment. Tu seras prévenu ici d'un nouvel épisode, d'une suite annoncée ou d'une annonce du créateur, quand tu ouvres l'appli.</p>`);
+  <div class="nchips">${[["all","Tout"],["msg","Messages"],["fol","Abonnés"],["ep","Épisodes"],["rec","Récaps"],["ann","Annonces"]].map(([k,l])=>`<button data-nf="${k}" class="${nfilter===k?"on":""}">${l}</button>`).join("")}</div>`+
+  (L.length?L.map(n=>{if(n.mid)favPh({id:n.mid,t:n.title,c:n.cover||""});return `<div class="notif" ${n.mid?`data-open="${n.mid}"`:""}><span class="nd ${n.r?"off":""}"></span>${n.cover?`<div class="cover" ${bg(n.cover)}></div>`:""}<div style="flex:1;min-width:0"><div class="nk"><span>${NK[n.k]||"Notification"}</span><small>${ago(n.t)}</small></div><b>${esc(n.title)}</b><p>${esc(n.text)}</p>${n.k==="fol"&&n.uid&&!following.has(n.uid)?`<button class="on sm" data-follow="${esc(n.uid)}" data-fname="${esc(n.name||"")}">Suivre en retour</button>`:""}${n.k==="msg"&&n.uid&&isFriend(n.uid)?`<button class="on sm" data-dm="${esc(n.uid)}" data-dmname="${esc(n.name||"")}">Répondre</button>`:""}</div><button class="x" data-ndel="${esc(n.key)}" aria-label="Supprimer"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg></span></button></div>`}).join(""):`<p class="msg">Aucune notification pour le moment. Tu seras prévenu ici d'un nouvel épisode, d'une suite annoncée ou d'une annonce du créateur, quand tu ouvres l'appli.</p>`);
   if(notifs.some(n=>!n.r)){notifs.forEach(n=>n.r=1);write("kiroku.notifs",notifs);updateBell()}
 }
 function weeklyRecap(){
@@ -1039,6 +1051,7 @@ const AMBDEF={
  halloween:{name:"Halloween",emoji:"🎃",msg:"Joyeux Halloween !",glow:"radial-gradient(120% 55% at 50% 0%,#ff6d0038,transparent 70%),radial-gradient(90% 45% at 50% 100%,#6a1b9a40,transparent 70%)",fx:"Chauves-souris, fantômes, citrouilles"},
  ete:{name:"Été",emoji:"🌴",msg:"Bon été !",glow:"radial-gradient(120% 55% at 50% 0%,#ffb30038,transparent 70%),radial-gradient(90% 40% at 50% 100%,#00acc130,transparent 70%)",fx:"Soleil, vagues et bulles"},
  automne:{name:"Automne",emoji:"🍂",msg:"Bel automne !",glow:"radial-gradient(120% 50% at 50% 0%,#e6510038,transparent 70%)",fx:"Feuilles qui tourbillonnent"},
+ hiver:{name:"Hiver",emoji:"⛄",msg:"Bon hiver !",glow:"radial-gradient(120% 55% at 50% 0%,#8fd3ff36,transparent 70%),radial-gradient(90% 40% at 50% 100%,#e3f4ff2e,transparent 70%)",fx:"Flocons, givre et bonhomme de neige"},
  sakura:{name:"Printemps",emoji:"🌸",msg:"Bon printemps !",glow:"radial-gradient(120% 50% at 50% 0%,#f4809c38,transparent 70%)",fx:"Pétales de cerisier"}};
 const Amb=(()=>{
   let root=null,timers=[];
@@ -1090,6 +1103,13 @@ const Amb=(()=>{
      for(let i=0;i<6;i++)bub(); every(800,bub); every(7000,()=>fall(pick(["🍉","🌴","🏐","🍦"]),{s0:20,s1:28,sw:20,d0:7000,d1:10000,r:140,swing:false}),2000)},
    automne(){ const leaf=pre=>fall(pick(["🍂","🍁","🍂","🍃"]),{s0:16,s1:30,sw:110,d0:7000,d1:12000,r:540,swing:true,pre});
      for(let i=0;i<9;i++)leaf(true); every(650,()=>leaf(false)); every(11000,()=>fall("🍄",{s0:22,s1:26,sw:10,d0:6000,d1:8000,r:20,swing:false}),3000)},
+   hiver(){ const flake=pre=>{const z=rnd(3,8),e=box(`left:${rnd(0,W())}px;top:-10px;width:${z}px;height:${z}px;border-radius:50%;background:#fff;opacity:${rnd(.5,.95)};filter:blur(${z>6?1.2:0}px)`),dx=rnd(-50,50);
+       go(e,[{transform:"translate(0,0)"},{transform:`translate(${dx*.5}px,${H()*.5}px)`},{transform:`translate(${dx}px,${H()+20}px)`}],{duration:rnd(5000,9500),delay:pre?-rnd(0,5000):0})};
+     for(let i=0;i<26;i++)flake(true); every(170,()=>flake(false));
+     box("left:0;right:0;bottom:0;height:70px;background:linear-gradient(0deg,#d8f0ff66,transparent)");
+     const sm=el("⛄","left:10px;bottom:100px;font-size:40px;transform-origin:50% 100%");sm.animate([{transform:"rotate(-7deg)"},{transform:"rotate(7deg)"}],{duration:1900,iterations:Infinity,direction:"alternate",easing:"ease-in-out"});
+     every(6500,()=>fall("❄",{s0:18,s1:32,sw:50,d0:9000,d1:13000,r:360,swing:true}),900);
+     every(2300,()=>{const e=el("✦",`left:${rnd(0,W())}px;top:${rnd(0,H()*.8)}px;font-size:${rnd(10,18)}px;color:#cfeeff;opacity:0`);go(e,[{opacity:0,transform:"scale(.3)"},{opacity:1,transform:"scale(1.2) rotate(45deg)",offset:.5},{opacity:0,transform:"scale(.3) rotate(90deg)"}],{duration:1600})},500)},
    sakura(){ const petal=pre=>{const s=rnd(8,15),e=box(`left:${rnd(-40,W())}px;top:-20px;width:${s}px;height:${s*.7}px;border-radius:100% 0 100% 0;background:linear-gradient(135deg,#ffc1d6,#ff8fb3);opacity:${rnd(.6,.95)}`),dx=rnd(80,220),h=H()+40;
        go(e,[{transform:"translate(0,0) rotate(0)"},{transform:`translate(${dx*.3}px,${h*.3}px) rotate(160deg) rotateX(50deg)`},{transform:`translate(${dx*.5}px,${h*.55}px) rotate(300deg) rotateX(-20deg)`},{transform:`translate(${dx*.8}px,${h*.8}px) rotate(480deg) rotateX(60deg)`},{transform:`translate(${dx}px,${h}px) rotate(640deg)`}],{duration:rnd(7000,12000),delay:pre?-rnd(0,7000):0})};
      for(let i=0;i<12;i++)petal(true); every(450,()=>petal(false)); every(8000,()=>fall("🌸",{s0:18,s1:26,sw:90,d0:8000,d1:11000,r:300,swing:true}),1500)}
@@ -1107,9 +1127,10 @@ const Amb=(()=>{
 
 let amb=read("kiroku.amb2",{id:"",msg:""});
 if(typeof amb!=="object"||!amb) amb={id:"",msg:""};
+const ambOff=()=>{try{return localStorage.getItem("kiroku.ambOff")==="1"}catch(e){return false}};
 function applyAmb(a){
-  Amb.stop(); document.documentElement.dataset.amb=a.id||"";
-  if(AMBDEF[a.id]) Amb.start(a.id,document.body,{fixed:true});
+  Amb.stop(); document.documentElement.dataset.amb=ambOff()?"":(a.id||"");
+  if(AMBDEF[a.id]&&!ambOff()) Amb.start(a.id,document.body,{fixed:true});
 }
 async function loadAmb(){
   try{const r=await fetch("theme.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok) return;
@@ -1117,7 +1138,7 @@ async function loadAmb(){
     if(id!==amb.id||msg!==amb.msg){const was=amb.id;amb={id,msg};write("kiroku.amb2",amb);if(was!==id)applyAmb(amb);if(tab==="home"&&!$("#dlg").open)home()}}catch(e){}
 }
 const ambDay=()=>new Date().toISOString().slice(0,10);
-const ambBanner=()=>{const d=AMBDEF[amb.id]; if(!d) return ""; let seen=""; try{seen=localStorage.getItem("kiroku.ambx")}catch(e){}
+const ambBanner=()=>{const d=AMBDEF[amb.id]; if(!d||ambOff()) return ""; let seen=""; try{seen=localStorage.getItem("kiroku.ambx")}catch(e){}
   if(seen===amb.id+ambDay()) return ""; return `<div class="ambn"><span>${d.emoji}</span><b>${esc(amb.msg||d.msg)}</b><button data-ambx aria-label="Fermer">✕</button></div>`};
 applyAmb(amb); loadAmb();
 /* ---------- Coups de coeur (Kiroku Studio) ---------- */
@@ -1471,7 +1492,7 @@ function listen(){
   const fseen=+read("kiroku.folseen",0)||Date.now(); write("kiroku.folseen",fseen);
   unsubs.push(S.onSnapshot(S.query(S.collection(fb.db,"follows"),S.where("to","==",uid)),s=>{
     followers=s.docs.map(d=>d.data());
-    const lim=+read("kiroku.folseen",0); for(const f of followers) if(f.from!==uid&&f.t>lim) addNotif({k:"fol",key:"fol"+f.from,title:"Nouvel abonné",text:(f.fromName||"Quelqu'un")+" vous suit désormais"});
+    const lim=+read("kiroku.folseen",0); for(const f of followers) if(f.from!==uid&&f.t>lim) addNotif({k:"fol",uid:f.from,name:f.fromName||"",key:"fol"+f.from,title:"Nouvel abonné",text:(f.fromName||"Quelqu'un")+" vous suit désormais"});
     if(followers.length) write("kiroku.folseen",Math.max(lim,...followers.map(f=>f.t||0)));
     if(tab==="me"||tab==="settings") idle(()=>{if(!$("#dlg").open)redrawMe()}); msgRefresh()},errH));
   unsubs.push(S.onSnapshot(S.query(S.collection(fb.db,"follows"),S.where("from","==",uid)),s=>{
@@ -1482,7 +1503,7 @@ function listen(){
     for(const d of s.docs){
       const v={id:d.id,...d.data()}, old=dms.get(d.id); dms.set(d.id,v);
       if(v.lastFrom&&v.lastFrom!==uid&&v.t>(msgSeen["dm:"+d.id]||0)&&!(tab==="msg"&&threadPid===d.id)&&(!old||old.t!==v.t))
-        addNotif({k:"msg",key:"msg"+d.id+"_"+v.t,title:"Message de "+(v.names?.[v.lastFrom]||"un ami"),text:v.last||""});
+        addNotif({k:"msg",uid:v.lastFrom,name:v.names?.[v.lastFrom]||"",key:"msg"+d.id+"_"+v.t,title:"Message de "+(v.names?.[v.lastFrom]||"un ami"),text:v.last||""});
     }
     dmsInit=true; msgRefresh()},errH));
 }
@@ -1512,26 +1533,36 @@ function markSeen(){
 }
 function updateMsgBtn(){const b=$("#msgbtn");b.hidden=!fbCfg;b.classList.toggle("dot",unread()&&tab!=="msg")}
 const when=t=>t?new Date(t).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
-const bubbles=a=>a.map(m=>{const mine=m.from===acct?.uid;return `<div class="bubble ${mine?"me":""}">${esc(m.text)}<small>${esc(when(m.t))}</small></div>`}).join("")||`<p class="mut">Aucun message pour le moment. Dis bonjour !</p>`;
-const annHtml=()=>anns.map(a=>`<div class="ann"><small class="mut">Annonce · ${esc(when(a.t))}</small><br>${esc(a.text)}${isAdmin()?` <button data-anndel="${esc(a.id)}">Supprimer</button>`:""}</div>`).join("");
-const friendRows=()=>friendList().map(([id,n])=>{const v=dms.get(pidOf(acct.uid,id)), nw=v&&v.lastFrom&&v.lastFrom!==acct.uid&&v.t>(msgSeen["dm:"+v.id]||0);
-  return `<div class="line who" data-dm="${esc(id)}" data-dmname="${esc(n||"")}"><div class="avatar">${esc((n||"?")[0].toUpperCase())}</div><div class="txt"><b>${esc(n||"Ami")}</b>${nw?` <span class="tag late">nouveau</span>`:""}<br><small>${v?esc(v.last||"")+" · "+esc(when(v.t)):"Dis bonjour !"}</small></div></div>`}).join("");
+const short=t=>{if(!t)return "";const d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});const y=new Date(n-864e5);if(d.toDateString()===y.toDateString())return "Hier";return d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"})};
+const dayLab=t=>{const d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return "Aujourd'hui";if(d.toDateString()===new Date(n-864e5).toDateString())return "Hier";return d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})};
+const initCol=n=>{let h=0;for(const c of String(n||"?"))h=(h*31+c.charCodeAt(0))%360;return `hsl(${h} 55% 45%)`};
+const miniAv=(id,n)=>{const p=profCache?.docs?.find?.(x=>x.id===id);return p?.photoSm?`<div class="avatar" ${bg(p.photoSm)}></div>`:`<div class="avatar" style="background:${initCol(n)};color:#fff">${esc((n||"?")[0].toUpperCase())}</div>`};
+const previewOf=v=>{const mine=v.lastFrom===acct.uid;return (mine?"Toi : ":"")+(v.last||"")};
+const bubbles=a=>{let day="",html="";for(const m of a){const dl=dayLab(m.t||Date.now());if(dl!==day){day=dl;html+=`<div class="dsep"><span>${esc(dl)}</span></div>`}
+  const mine=m.from===acct?.uid, hm=new Date(m.t||Date.now()).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  if(m.kind==="anime"&&m.aid!=null){html+=`<div class="bubble ${mine?"me":""} card" data-open="${Number(m.aid)}"><div class="cover" ${bg(httpsU(m.img))}></div><div class="txt"><small>${mine?"Tu as recommandé":"Il/elle te recommande"}</small><b>${esc(m.title||"Un anime")}</b><small>Touche pour voir la fiche</small></div><small class="hm">${hm}</small></div>`}
+  else if(m.kind==="trailer"&&m.aid!=null){html+=`<div class="bubble ${mine?"me":""} card" data-open="${Number(m.aid)}"><div class="cover" ${bg(httpsU(m.img))}></div><div class="txt"><small>${mine?"Tu as partagé une bande-annonce":"Bande-annonce partagée"}</small><b>${esc(m.title||"Un anime")}</b><small>Touche pour la voir</small></div><small class="hm">${hm}</small></div>`}
+  else html+=`<div class="bubble ${mine?"me":""}">${esc(m.text)}<small>${hm}</small></div>`}
+  return html||`<p class="mut" style="text-align:center;margin-top:30px">Aucun message pour le moment.<br>Dis bonjour !</p>`};
+const annHtml=()=>anns.map(a=>`<div class="ann"><small class="mut">📣 Annonce · ${esc(when(a.t))}</small><br>${esc(a.text)}${isAdmin()?` <button data-anndel="${esc(a.id)}">Supprimer</button>`:""}</div>`).join("");
+const friendRows=()=>friendList().map(([id,n])=>({id,n,v:dms.get(pidOf(acct.uid,id))})).sort((x,y)=>(y.v?.t||0)-(x.v?.t||0)).map(({id,n,v})=>{
+  const nw=v&&v.lastFrom&&v.lastFrom!==acct.uid&&v.t>(msgSeen["dm:"+v.id]||0);
+  return `<div class="conv ${nw?"new":""}" data-dm="${esc(id)}" data-dmname="${esc(n||"")}">${miniAv(id,n)}<div class="cm"><div class="cr"><b>${esc(n||"Ami")}</b><small>${v?esc(short(v.t)):""}</small></div><div class="cr"><span class="pv">${v?esc(previewOf(v)):"Dis bonjour !"}</span>${nw?`<i class="ud"></i>`:""}</div></div></div>`}).join("");
 function msgTab(){
   if(tab!=="msg"){tab="msg"}
   document.querySelectorAll("#nav button").forEach(b=>b.classList.remove("on")); libSeg();
-  const box=h=>{$("#main").innerHTML=`<h2>Messages</h2>${h}`;updateMsgBtn()};
-  if(!fbCfg) return box(`<p class="msg">La messagerie n'est pas encore activée.</p>`);
-  if(!acct) return box(`<p class="msg">Connecte-toi pour écrire à tes amis.</p><div class="row"><button class="on" data-tab="me">Aller au profil</button></div>`);
+  const box=h=>{$("#main").innerHTML=h;updateMsgBtn()};
+  if(!fbCfg) return box(`<h2>Messages</h2><p class="msg">La messagerie n'est pas encore activée.</p>`);
+  if(!acct) return box(`<h2>Messages</h2><p class="msg">Connecte-toi pour écrire à tes amis.</p><div class="row"><button class="on" data-tab="me">Aller au profil</button></div>`);
   markSeen();
-  const input=`<div class="chatbox"><textarea id="msgtext" maxlength="1000" placeholder="Écrire un message…" aria-label="Message"></textarea><button class="on" data-send>Envoyer</button></div><p id="msgerr" class="mut" role="status"></p>`;
   if(threadPid){
-    box(`<button data-chatback>← Mes amis</button><h3>${esc(threadName||"Ami")}</h3><div id="thread">${bubbles(thread)}</div>${isFriend(threadWith)?input:`<p class="msg">Vous n'êtes plus amis (il faut vous suivre tous les deux) : tu ne peux plus écrire à cette personne.</p>`}${syncInfo.msgErr?`<p class="msg">${esc(syncInfo.msgErr)}</p>`:""}`);
+    const input=`<div class="chatbar"><textarea id="msgtext" rows="1" maxlength="1000" placeholder="Message" aria-label="Message"></textarea><button class="sendb" data-send aria-label="Envoyer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-7z"/></svg></button></div><p id="msgerr" class="mut" role="status"></p>`;
+    box(`<div class="chat"><div class="chead"><button class="ib" data-chatback aria-label="Retour">←</button>${miniAv(threadWith,threadName)}<b data-user="${esc(threadWith)}">${esc(threadName||"Ami")}</b></div><div id="thread">${bubbles(thread)}</div>${isFriend(threadWith)?input:`<p class="msg">Vous n'êtes plus amis (il faut vous suivre tous les deux) : tu ne peux plus écrire à cette personne.</p>`}${syncInfo.msgErr?`<p class="msg">${esc(syncInfo.msgErr)}</p>`:""}</div>`);
     const t=$("#thread"); if(t) t.lastElementChild?.scrollIntoView({block:"end"}); return;
   }
   const fr=friendList();
-  box(`${isAdmin()?`<h3>Annonce à tous</h3><div class="chatbox"><textarea id="anntext" maxlength="1000" placeholder="Nouvelle annonce visible par tous les comptes…" aria-label="Annonce"></textarea><button class="on" data-annsend>Publier</button></div>`:""}<div id="annlist">${annHtml()}</div>
-  <h3>Mes amis (<span id="frcount">${fr.length}</span>)</h3><p class="mut"><small>Tu peux écrire à une personne quand vous vous suivez tous les deux.</small></p>
-  <div id="friendlist">${fr.length?friendRows():`<p class="msg">Pas encore d'ami. Abonne-toi à quelqu'un depuis la page Social : quand cette personne s'abonne aussi à toi, vous pouvez vous écrire.</p><div class="row"><button class="on" data-gosocial>Trouver quelqu'un</button></div>`}</div>${syncInfo.msgErr?`<p class="msg">${esc(syncInfo.msgErr)}</p>`:""}`);
+  box(`<h2>Messages</h2>${isAdmin()?`<h3>Annonce à tous</h3><div class="chatbox"><textarea id="anntext" maxlength="1000" placeholder="Nouvelle annonce visible par tous les comptes…" aria-label="Annonce"></textarea><button class="on" data-annsend>Publier</button></div>`:""}<div id="annlist">${annHtml()}</div>
+  <div id="friendlist" class="convs">${fr.length?friendRows():`<p class="msg">Pas encore d'ami. Abonne-toi à quelqu'un depuis la page Social : quand cette personne s'abonne aussi à toi, vous pouvez vous écrire.</p><div class="row"><button class="on" data-gosocial>Trouver quelqu'un</button></div>`}</div>${fr.length?`<p class="mut"><small>Tu peux écrire à une personne quand vous vous suivez tous les deux. Les nouveaux messages arrivent aussi dans tes notifications.</small></p>`:""}${syncInfo.msgErr?`<p class="msg">${esc(syncInfo.msgErr)}</p>`:""}`);
 }
 // met à jour sans effacer ce que la personne est en train d'écrire
 function msgRefresh(){
@@ -1541,8 +1572,19 @@ function msgRefresh(){
   if(!threadPid&&!fl) return msgTab();
   if(th) th.innerHTML=bubbles(thread);
   if(al) al.innerHTML=annHtml();
-  if(fl){const fr=friendList(); if(fr.length) fl.innerHTML=friendRows(); else return msgTab(); const c=$("#frcount"); if(c) c.textContent=fr.length}
+  if(fl){const fr=friendList(); if(fr.length) fl.innerHTML=friendRows(); else return msgTab()}
   markSeen(); th?.lastElementChild?.scrollIntoView({block:"end"});
+}
+document.addEventListener("keydown",e=>{if(e.target.id==="msgtext"&&e.key==="Enter"&&!e.shiftKey&&!/Android|iPhone|iPad/i.test(navigator.userAgent)){e.preventDefault();sendMsg()}});
+document.addEventListener("input",e=>{const t=e.target;if(t.id==="msgtext"){t.style.height="auto";t.style.height=Math.min(120,t.scrollHeight)+"px"}});
+async function sendCard(uid,name,card){
+  if(!acct||!fb||!isFriend(uid)) return false;
+  const S=fb.S, now=Date.now(), me=acct.uid, pid=pidOf(me,uid), label=(card.kind==="trailer"?"🎬 ":"📎 ")+String(card.title||"Un anime").slice(0,60);
+  try{
+    await S.setDoc(S.doc(fb.db,"dms",pid),{members:[me,uid],names:{[me]:prof.name||"",[uid]:name||""},last:label,lastFrom:me,t:now},{merge:true});
+    await S.addDoc(S.collection(fb.db,"dms",pid,"messages"),{from:me,text:label,kind:card.kind,aid:Number(card.aid),title:String(card.title||"").slice(0,120),img:httpsU(card.img)||"",t:now});
+    return true;
+  }catch(e){toast(fbError(e));return false}
 }
 async function sendMsg(){
   const ta=$("#msgtext"), text=ta?.value.trim(); if(!text||!acct||!threadPid) return;
@@ -1577,7 +1619,7 @@ async function followAction(uid,name){
     if(following.has(uid)){await S.deleteDoc(ref);following.delete(uid)}
     else{await S.setDoc(ref,{from:acct.uid,to:uid,fromName:prof.name||"",toName:name||"",t:Date.now()});following.set(uid,name||"")}
   }catch(e){toast(fbError(e))}
-  if($("#dlg").open&&$("#dlg").dataset.uview===uid) openUser(uid); else if(tab==="me"||tab==="settings") redrawMe();
+  if($("#dlg").open&&$("#dlg").dataset.uview===uid) openUser(uid); else if(tab==="me"||tab==="settings") redrawMe(); else if(tab==="notif") notifTab(); else if(tab==="msg") msgRefresh();
 }
 async function openUser(uid){
   if(!fb||!acct) return;
@@ -1588,7 +1630,7 @@ async function openUser(uid){
     const [a,b]=await Promise.all([nb("to",uid),nb("from",uid)]);
     if($("#dlg").dataset.uview!==uid) return;
     (p.top||[]).forEach(f=>favPh({id:f.id,t:f.t,c:f.c||""}));
-    showDialog(`<div class="center">${avatarOf(p)}<h2>${esc(p.name||"Utilisateur")}</h2><p class="mut">${a} abonné${a>1?"s":""} · ${b} abonnement${b>1?"s":""}</p>${uid!==acct.uid?`<button class="${following.has(uid)?"":"on"}" data-follow="${esc(uid)}" data-fname="${esc(p.name||"")}">${following.has(uid)?"Se désabonner":"S'abonner"}</button>`:""}${uid!==acct.uid&&isFriend(uid)?` <button class="on" data-dm="${esc(uid)}" data-dmname="${esc(p.name||"")}">✉ Écrire un message</button>`:""}${uid!==acct.uid&&following.has(uid)&&!isFriend(uid)?`<p class="mut"><small>Vous pourrez vous écrire quand cette personne s'abonnera aussi à toi.</small></p>`:""}</div>
+    showDialog(`<div class="center">${avatarOf(p)}<h2>${esc(p.name||"Utilisateur")}</h2><p class="mut">${a} abonné${a>1?"s":""} · ${b} abonnement${b>1?"s":""}</p>${uid!==acct.uid?`<button class="${following.has(uid)?"":"on"}" data-follow="${esc(uid)}" data-fname="${esc(p.name||"")}">${following.has(uid)?"Se désabonner":followers.some(f=>f.from===uid)?"Suivre en retour":"S'abonner"}</button>`:""}${uid!==acct.uid&&isFriend(uid)?` <button class="on" data-dm="${esc(uid)}" data-dmname="${esc(p.name||"")}">✉ Écrire un message</button>`:""}${uid!==acct.uid&&following.has(uid)&&!isFriend(uid)?`<p class="mut"><small>Vous pourrez vous écrire quand cette personne s'abonnera aussi à toi.</small></p>`:""}</div>
     <h2>Top 10 de tous les temps</h2>${(p.top||[]).length?p.top.map((f,i)=>`<div class="line rk" data-open="${Number(f.id)}"><span class="num pos${i<3?" p"+(i+1):""}">${i+1}</span><div class="cover" ${bg(f.c)}></div><div class="txt"><b>${esc(f.t)}</b></div></div>`).join(""):`<p class="mut">Pas encore de top 10.</p>`}`);
     $("#dlg").dataset.uview=uid;
   }catch(e){showDialog(`<p class="msg">${esc(fbError(e))}</p>`)}
@@ -1622,7 +1664,7 @@ async function userRecent(){
 }
 function folist(kind){
   const L=kind==="followers"?followers.map(f=>[f.from,f.fromName]):[...following.entries()];
-  showDialog(`<h3>${kind==="followers"?"Mes abonnés":"Mes abonnements"} (${L.length})</h3>`+(L.length?L.map(([id,n])=>`<div class="line who" data-user="${esc(id)}"><div class="avatar">${esc((n||"?")[0].toUpperCase())}</div><div class="txt"><b>${esc(n||"Utilisateur")}</b></div></div>`).join(""):`<p class="msg">Personne pour le moment.</p>`));
+  showDialog(`<h3>${kind==="followers"?"Mes abonnés":"Mes abonnements"} (${L.length})</h3>`+(L.length?L.map(([id,n])=>`<div class="line who" data-user="${esc(id)}"><div class="avatar">${esc((n||"?")[0].toUpperCase())}</div><div class="txt"><b>${esc(n||"Utilisateur")}</b></div>${fbBtn(id,n)}</div>`).join(""):`<p class="msg">Personne pour le moment.</p>`));
 }
 
 function accountHtml(){
@@ -1923,7 +1965,7 @@ function drawSheet(){
   <p><small>${esc((m.genres||[]).map(g=>GENRES[g]||g).join(" · "))}</small></p></div></div>
   <select id="status" aria-label="Statut"><option value="">Pas dans ma liste</option>${Object.entries(STAT).map(([k,l])=>`<option value="${k}" ${e?.s===k?"selected":""}>${l}</option>`).join("")}</select>
   ${e?`<div style="margin-top:8px"><select id="note" aria-label="Ma note"><option value="0">Ma note : aucune</option>${Array.from({length:20},(_,k)=>(20-k)/2).map(v=>`<option value="${v}" ${e.n===v?"selected":""}>Ma note : ${f1(v)}/10</option>`).join("")}</select></div>`:""}
-  <div class="row">${m.id>0?`<button data-chars>Personnages</button>`:""}<button data-topfav class="${inTop(m.id)?"on":""}">${inTop(m.id)?"★ Dans mon top 10":"☆ Top 10"}</button></div>
+  <div class="row">${m.id>0?`<button data-chars>Personnages</button>`:""}<button data-topfav class="${inTop(m.id)?"on":""}">${inTop(m.id)?"★ Dans mon top 10":"☆ Top 10"}</button>${acct&&friendList().length?`<button data-shareanime="${m.id}" data-st="${esc(title(m))}" data-si="${esc(img(m)||"")}">✉ Envoyer à un ami</button>`:""}</div>
   ${desc||synNote?`<h2>Synopsis</h2>${desc?`<p class="mut">${esc(desc)}</p>`:""}${synNote?`<p><small class="mut">${synNote}</small>${fr===false?` <button data-retrysyn>Réessayer</button>`:""}</p>`:""}`:""}
   ${frError?`<p class="msg">${esc(frError)} <button data-sheetretry>Réessayer</button></p>`:""}
   ${(()=>{
@@ -2093,7 +2135,7 @@ const TUTO=[
  ["📚","Biblio","Ta liste (en cours, à voir, terminé, revisionnage…), ton journal, l'agenda des sorties et ton classement par année."],
  ["👤","Profil","Tes stats, ton top 10, tes abonnés et tes messages. L'engrenage ouvre les Paramètres : photo, pseudo, couleur, sauvegarde."],
  ["🔔","En haut à droite","Les actualités, les notifications (annonces, nouveaux ajouts) et les messages de tes amis. C'est parti !"]];
-let tutoI=0;
+let tutoI=0, shareCard=null;
 function tutoShow(){
   tutoI=0; $("#tuto")?.remove(); const d=document.createElement("div"); d.id="tuto"; d.setAttribute("role","dialog"); d.setAttribute("aria-modal","true"); document.body.appendChild(d); tutoDraw();
 }
@@ -2127,7 +2169,11 @@ window.addEventListener("appinstalled",()=>{try{localStorage.removeItem("kiroku.
 
 /* ---------- Nouveaux boutons (v14) ---------- */
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-ambx],[data-tutonext],[data-tutoskip],[data-tuto],[data-prm]"); if(!t) return;
+  const t=e.target.closest("[data-ambx],[data-tutonext],[data-tutoskip],[data-tuto],[data-prm],[data-ambtoggle],[data-shareanime],[data-sendto]"); if(!t) return;
+  if(t.matches("[data-ambtoggle]")){try{localStorage.setItem("kiroku.ambOff",ambOff()?"0":"1")}catch(x){}applyAmb(amb);if(tab==="settings")redrawMe();return}
+  if(t.matches("[data-shareanime]")){const fr=friendList();shareCard={kind:"anime",aid:+t.dataset.shareanime,title:t.dataset.st,img:t.dataset.si};
+    showDialog(`<h3>Envoyer à un ami</h3><p class="mut"><small>${esc(shareCard.title)}</small></p>${fr.map(([id,n])=>`<div class="line who" data-sendto="${esc(id)}" data-sname="${esc(n||"")}">${miniAv(id,n)}<div class="txt"><b>${esc(n||"Ami")}</b></div></div>`).join("")}`);return}
+  if(t.matches("[data-sendto]")){sendCard(t.dataset.sendto,t.dataset.sname,shareCard).then(ok=>{if(ok){toast("Envoyé à "+(t.dataset.sname||"ton ami")+" ✓");$("#dlg").close()}});return}
   if(t.matches("[data-ambx]")){try{localStorage.setItem("kiroku.ambx",amb.id+ambDay())}catch(x){}t.closest(".ambn")?.remove()}
   else if(t.matches("[data-tutonext]")){if(tutoI<TUTO.length-1){tutoI++;tutoDraw()}else $("#tuto")?.remove()}
   else if(t.matches("[data-tutoskip]")) $("#tuto")?.remove();
