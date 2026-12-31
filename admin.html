@@ -139,6 +139,7 @@ const Amb=(()=>{
 })();
 
 
+const KIROKU_BUILD="18";
 async function gh(accept,opts={},path="catalogue.json"){
   const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path}`,
     {...opts,cache:"no-store",headers:{Authorization:"Bearer "+cfg.token,Accept:accept}});
@@ -222,6 +223,17 @@ service cloud.firestore {
     match /installs/{uid} {
       allow write: if signedIn() && request.auth.uid == uid;
       allow read: if isAdmin();
+    }
+    match /shared/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || friendsOf(request.auth.uid + '_' + uid));
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+    match /comments/{cid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && okText() && request.resource.data.uid == request.auth.uid
+        && cid.matches(request.auth.uid + '_.*') && request.resource.data.aid is int
+        && request.resource.data.name is string && request.resource.data.text.size() <= 300;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
     }
     match /announcements/{aid} {
       allow read: if signedIn();
@@ -323,6 +335,133 @@ async function wrapPublish(){
   busy=false;
 }
 
+/* ===== v18 : badges, cadres et thèmes de profil (même code dans l'appli et dans Studio) ===== */
+var PTHEMES={
+ aube:{n:"Aube",bg:"linear-gradient(135deg,#ff7e5f,#d6336c 60%,#a1286b)",fx:"none"},
+ nuit:{n:"Nuit étoilée",bg:"linear-gradient(160deg,#0b1026,#1b2a5e 55%,#3a2a6e)",fx:"stars"},
+ neon:{n:"Néon",bg:"linear-gradient(135deg,#240046,#7b2ff7 55%,#f107a3)",fx:"stars"},
+ ocean:{n:"Océan",bg:"linear-gradient(160deg,#0575e6,#0a3d91 60%,#021b79)",fx:"bubbles"},
+ foret:{n:"Forêt",bg:"linear-gradient(135deg,#0f3d2e,#1f6f4a 60%,#3e9a6a)",fx:"petals"},
+ braise:{n:"Braise",bg:"linear-gradient(160deg,#2b0a0a,#8e1b0f 60%,#d9730d)",fx:"embers"},
+ sakura:{n:"Sakura",bg:"linear-gradient(135deg,#c2457f,#e0709f 60%,#f19bbd)",fx:"petals"},
+ neige:{n:"Neige",bg:"linear-gradient(160deg,#4a74c9,#2d4f9a 60%,#1c2f66)",fx:"snow"},
+ citrouille:{n:"Citrouille",bg:"linear-gradient(160deg,#1a1022,#5a2a0a 55%,#c4560c)",fx:"embers"},
+ noel:{n:"Noël",bg:"linear-gradient(135deg,#7a0f1c,#0f5a2c)",fx:"snow"},
+ fete:{n:"Fête",bg:"linear-gradient(135deg,#d93a1e,#c01868 50%,#6a28d6)",fx:"confetti"}
+};
+var FRAMEKINDS={ring:"Anneau",double:"Double anneau",glow:"Halo",neon:"Néon",rainbow:"Arc-en-ciel",dash:"Pointillés"};
+var BTYPES={eps:"Épisodes vus",done:"Animes terminés",films:"Films vus",streak:"Jours d'affilée",notes:"Animes notés",reviews:"Avis écrits",friends:"Amis",hours:"Heures de visionnage",lists:"Listes créées",genre:"Animes d'un genre"};
+var BGENRES={Action:"Action",Adventure:"Aventure",Comedy:"Comédie",Drama:"Drame",Fantasy:"Fantasy",Horror:"Horreur","Mahou Shoujo":"Magical girl",Mecha:"Mecha",Music:"Musique",Mystery:"Mystère",Psychological:"Psychologique",Romance:"Romance","Sci-Fi":"Science-fiction","Slice of Life":"Tranche de vie",Sports:"Sport",Supernatural:"Surnaturel",Thriller:"Thriller",Ecchi:"Ecchi"};
+function colOk(c){return /^#[0-9a-f]{6}$/i.test(c||"")}
+function frameAttrs(f){if(!f)return{cls:"",style:""};var k=FRAMEKINDS[f.kind]?f.kind:"ring";return{cls:"fr-"+k,style:"--fc:"+(colOk(f.color)?f.color:"#ffb547")+";--fc2:"+(colOk(f.color2)?f.color2:"#4fd1b5")}}
+function frameWrap(html,a){return a&&a.cls?'<span class="frw '+a.cls+'" style="'+a.style+'">'+html+'</span>':html}
+function bdgRule(b){var n=+b.n||1,s=n>1?"s":"";switch(b.type){case"eps":return"Voir "+n+" épisode"+s;case"done":return"Terminer "+n+" anime"+s;case"films":return"Voir "+n+" film"+s;case"streak":return n+" jour"+s+" d'affilée";case"notes":return"Noter "+n+" anime"+s;case"reviews":return"Écrire "+n+" avis";case"friends":return"Avoir "+n+" ami"+s;case"hours":return n+" heure"+s+" de visionnage";case"lists":return"Créer "+n+" liste"+s;case"genre":return n+" anime"+s+" "+(BGENRES[b.g]||b.g||"")}return""}
+(function(){
+ var css=".frw{display:contents}.frw.fr-ring>.avatar{box-shadow:0 0 0 3px var(--bg,#111),0 0 0 6px var(--fc)}.frw.fr-double>.avatar{box-shadow:0 0 0 3px var(--fc),0 0 0 5px var(--bg,#111),0 0 0 8px var(--fc2)}.frw.fr-glow>.avatar{box-shadow:0 0 0 2px var(--fc),0 0 16px 5px var(--fc)}.frw.fr-neon>.avatar{box-shadow:0 0 0 2px #fff,0 0 8px 3px var(--fc),0 0 22px 8px var(--fc2)}.frw.fr-dash>.avatar{outline:3px dashed var(--fc);outline-offset:3px}.frw.fr-rainbow>.avatar{animation:frr 3s linear infinite}@keyframes frr{0%{box-shadow:0 0 0 3px #111,0 0 0 6px #ff4d4d}20%{box-shadow:0 0 0 3px #111,0 0 0 6px #ffd24d}40%{box-shadow:0 0 0 3px #111,0 0 0 6px #4dff88}60%{box-shadow:0 0 0 3px #111,0 0 0 6px #4dc3ff}80%{box-shadow:0 0 0 3px #111,0 0 0 6px #c04dff}100%{box-shadow:0 0 0 3px #111,0 0 0 6px #ff4d4d}}"
+ +".pth{position:relative;overflow:hidden;isolation:isolate;border-radius:18px;color:#fff;padding:14px 8px 10px}.pth>*{position:relative;z-index:1}.pth h2,.pth p,.pth .mut{color:#fff;text-shadow:0 1px 6px #0008}.pth::before{content:'';position:absolute;left:0;right:0;top:-240px;bottom:0;z-index:0;pointer-events:none;background-size:240px 240px}"
+ +".pth.fx-snow::before{background-image:radial-gradient(3px 3px at 20px 30px,#fff,#0000),radial-gradient(2px 2px at 90px 120px,#fff,#0000),radial-gradient(4px 4px at 160px 60px,#fffd,#0000),radial-gradient(2px 2px at 210px 190px,#fff,#0000),radial-gradient(3px 3px at 60px 200px,#fff,#0000);animation:pfall 8s linear infinite}"
+ +".pth.fx-petals::before{background-image:radial-gradient(5px 3px at 30px 40px,#ffc0d6,#0000),radial-gradient(4px 3px at 120px 110px,#ffd6e4,#0000),radial-gradient(5px 3px at 190px 30px,#ffc0d6,#0000),radial-gradient(4px 3px at 80px 190px,#ffb0cc,#0000);animation:pfall 11s linear infinite}"
+ +".pth.fx-confetti::before{background-image:radial-gradient(3px 3px at 25px 35px,#ffd24d,#0000),radial-gradient(3px 3px at 100px 90px,#4dc3ff,#0000),radial-gradient(3px 3px at 170px 40px,#ff4d8d,#0000),radial-gradient(3px 3px at 60px 180px,#4dff88,#0000),radial-gradient(3px 3px at 210px 150px,#c04dff,#0000);animation:pfall 6s linear infinite}"
+ +".pth.fx-stars::before{top:0;background-image:radial-gradient(1.5px 1.5px at 25px 35px,#fff,#0000),radial-gradient(1px 1px at 100px 80px,#fff,#0000),radial-gradient(2px 2px at 170px 150px,#fff,#0000),radial-gradient(1px 1px at 60px 190px,#fff,#0000),radial-gradient(1.5px 1.5px at 210px 40px,#fff,#0000);animation:ptw 3s ease-in-out infinite alternate}"
+ +".pth.fx-bubbles::before{top:0;bottom:-240px;background-image:radial-gradient(circle at 30px 60px,#0000 5px,#bfe9ffaa 6px,#0000 7px),radial-gradient(circle at 150px 150px,#0000 8px,#bfe9ff88 9px,#0000 10px),radial-gradient(circle at 210px 40px,#0000 3px,#bfe9ffaa 4px,#0000 5px);animation:prise 10s linear infinite}"
+ +".pth.fx-embers::before{top:0;bottom:-240px;background-image:radial-gradient(2px 2px at 40px 50px,#ffb347,#0000),radial-gradient(2px 2px at 130px 120px,#ff7a18,#0000),radial-gradient(3px 3px at 200px 190px,#ffd27a,#0000),radial-gradient(2px 2px at 80px 210px,#ff8c42,#0000);animation:prise 7s linear infinite}"
+ +"@keyframes pfall{to{transform:translateY(240px)}}@keyframes prise{to{transform:translateY(-240px)}}@keyframes ptw{from{opacity:.3}to{opacity:1}}@media (prefers-reduced-motion:reduce){.pth::before,.frw>.avatar{animation:none!important}}";
+ try{var s=document.createElement("style");s.id="v18css";s.textContent=css;document.head.appendChild(s)}catch(e){}
+})();
+
+// ---- Badges, titres, cadres, thèmes de profil (badges.json) + modération des commentaires
+let bcfg=null, bsha=null;
+const BEX=[{type:"eps",n:100,name:"100 épisodes vus",icon:"📺"},{type:"streak",n:7,name:"7 jours d'affilée",icon:"🔥"},{type:"done",n:10,name:"10 animes terminés",icon:"🏁"}];
+const bid=()=>"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+async function bdgLoad(){
+  say("Chargement…"); bsha=null; bcfg={badges:[],titles:[],frames:[],themes:[]};
+  try{const {data,sha}=await jget("badges.json");bsha=sha;if(data)bcfg={...bcfg,...data}}catch(e){}
+  for(const k of ["badges","titles","frames","themes"]) if(!Array.isArray(bcfg[k])) bcfg[k]=[];
+  say(""); bdgForm();
+}
+function bGather(){document.querySelectorAll("[data-bf]").forEach(el=>{const [k,i,f]=el.dataset.bf.split(".");const it=bcfg[k]?.[+i];if(!it)return;it[f]=el.type==="number"?Math.max(1,Math.min(100000,+el.value||1)):el.value})}
+const bOpts=(sel,none)=>(none?`<option value="">Aucun (libre dès le début)</option>`:"")+bcfg.badges.map(b=>`<option value="${esc(b.id)}" ${sel===b.id?"selected":""}>${esc(b.icon||"🏅")} ${esc(b.name||"(sans nom)")}</option>`).join("");
+function bdgForm(){
+  const bx="border:1px solid #2b343e;border-radius:12px;padding:10px;margin:8px 0";
+  const inp=(k,i,f,v,ph,w)=>`<input data-bf="${k}.${i}.${f}" value="${esc(v||"")}" placeholder="${ph}" maxlength="${f==="desc"?80:40}" ${w?`style="width:${w}"`:""}>`;
+  const del=(k,i)=>`<button data-bdel="${k}:${i}">Supprimer</button>`;
+  const sel=(k,i,f,v,o)=>`<select data-bf="${k}.${i}.${f}">${o}</select>`;
+  $("#main").innerHTML=`<h2>Badges, titres et cadres</h2><p><small>Tu crées ici ce que tes utilisateurs peuvent débloquer. Rien n'est visible tant que tu n'as pas touché « Publier ».</small></p>
+  <h3>🏅 Badges</h3><p><small>Un badge se débloque tout seul quand l'utilisateur atteint l'objectif.</small></p>
+  ${bcfg.badges.map((b,i)=>`<div style="${bx}"><div style="display:flex;gap:8px">${inp("badges",i,"icon",b.icon,"🏅","70px")}${inp("badges",i,"name",b.name,"Nom du badge")}</div>${inp("badges",i,"desc",b.desc,"Description (vide = automatique)")}
+  <div style="display:flex;gap:8px;align-items:center">${sel("badges",i,"type",b.type,Object.entries(BTYPES).map(([k,l])=>`<option value="${k}" ${b.type===k?"selected":""}>${l}</option>`).join(""))}<input type="number" min="1" max="100000" data-bf="badges.${i}.n" value="${+b.n||1}" style="width:100px"></div>
+  ${b.type==="genre"?sel("badges",i,"g",b.g,Object.entries(BGENRES).map(([k,l])=>`<option value="${k}" ${b.g===k?"selected":""}>${l}</option>`).join("")):""}<small>${esc(bdgRule(b))}</small> ${del("badges",i)}</div>`).join("")}
+  <button data-badd="badges">+ Ajouter un badge</button><button data-bseed>Ajouter 3 exemples</button>
+  <h3>🏷 Titres</h3><p><small>Un titre s'affiche sous le pseudo (ex : « Marathonien »). Tu choisis quel badge le débloque.</small></p>
+  ${bcfg.titles.map((t,i)=>`<div style="${bx}">${inp("titles",i,"name",t.name,"Texte du titre")}<label><small>Débloqué par</small></label>${sel("titles",i,"badge",t.badge,bOpts(t.badge,true))}${del("titles",i)}</div>`).join("")}
+  <button data-badd="titles">+ Ajouter un titre</button>
+  <h3>🖼 Cadres de photo</h3>
+  ${bcfg.frames.map((f,i)=>`<div style="${bx}"><div style="display:flex;gap:10px;align-items:center"><div style="width:64px;text-align:center">${frameWrap(`<div class="avatar" style="width:44px;height:44px;margin:8px auto;font-size:18px">A</div>`,frameAttrs(f))}</div><div style="flex:1">${inp("frames",i,"name",f.name,"Nom du cadre")}</div></div>
+  <div style="display:flex;gap:8px;align-items:center">${sel("frames",i,"kind",f.kind,Object.entries(FRAMEKINDS).map(([k,l])=>`<option value="${k}" ${f.kind===k?"selected":""}>${l}</option>`).join(""))}<input type="color" data-bf="frames.${i}.color" value="${colOk(f.color)?f.color:"#ffb547"}"><input type="color" data-bf="frames.${i}.color2" value="${colOk(f.color2)?f.color2:"#4fd1b5"}"></div>
+  <label><small>Débloqué par</small></label>${sel("frames",i,"badge",f.badge,bOpts(f.badge,true))}${del("frames",i)}</div>`).join("")}
+  <button data-badd="frames">+ Ajouter un cadre</button>
+  <h3>🎨 Thèmes de profil</h3><p><small>Fonds et animations pour la page profil. Si tu n'en crées aucun, tous les thèmes de base sont offerts gratuitement.</small></p>
+  ${bcfg.themes.map((t,i)=>{const p=PTHEMES[t.preset]||PTHEMES.aube;return `<div style="${bx}"><div class="pth fx-${p.fx}" style="background:${p.bg};height:56px;margin-bottom:8px;display:grid;place-items:center"><b>${esc(t.name||p.n)}</b></div>${inp("themes",i,"name",t.name,"Nom du thème")}${sel("themes",i,"preset",t.preset,Object.entries(PTHEMES).map(([k,v])=>`<option value="${k}" ${t.preset===k?"selected":""}>${v.n}</option>`).join(""))}<label><small>Débloqué par</small></label>${sel("themes",i,"badge",t.badge,bOpts(t.badge,true))}${del("themes",i)}</div>`}).join("")}
+  <button data-badd="themes">+ Ajouter un thème</button>
+  <p></p><button class="on" data-bpub>Publier</button><button data-back>Retour</button>`;
+}
+async function bdgPublish(){
+  bGather(); if(busy) return; busy=true; say("Publication…");
+  const s=(v,n)=>String(v||"").trim().slice(0,n), ids=new Set(bcfg.badges.filter(b=>s(b.name,40)).map(b=>b.id)), bd=v=>ids.has(v)?v:"";
+  const out={badges:bcfg.badges.filter(b=>s(b.name,40)).map(b=>({id:b.id,name:s(b.name,40),icon:s(b.icon,4)||"🏅",desc:s(b.desc,80),type:BTYPES[b.type]?b.type:"eps",n:Math.max(1,Math.min(100000,+b.n||1)),g:b.type==="genre"&&BGENRES[b.g]?b.g:""})),
+   titles:bcfg.titles.filter(t=>s(t.name,40)).map(t=>({id:t.id,name:s(t.name,40),badge:bd(t.badge)})),
+   frames:bcfg.frames.filter(f=>s(f.name,40)).map(f=>({id:f.id,name:s(f.name,40),kind:FRAMEKINDS[f.kind]?f.kind:"ring",color:colOk(f.color)?f.color:"#ffb547",color2:colOk(f.color2)?f.color2:"#4fd1b5",badge:bd(f.badge)})),
+   themes:bcfg.themes.filter(t=>PTHEMES[t.preset]).map(t=>({id:t.id,name:s(t.name,40)||PTHEMES[t.preset].n,preset:t.preset,badge:bd(t.badge)})),t:Date.now()};
+  try{bsha=await jput("badges.json",out,bsha,"Badges et style");bcfg={badges:out.badges,titles:out.titles,frames:out.frames,themes:out.themes};say("Publié ✓ Visible dans l'appli d'ici quelques minutes.")}catch(e){say("Non publié : "+errMsg(e))}
+  busy=false;
+}
+async function cmtOpen(){
+  if(!await needAuth("cmt")) return;
+  const {S,db}=FB;
+  $("#main").innerHTML=`<h2>Commentaires des bandes-annonces</h2><p><small>Les 50 plus récents. Supprime ceux qui ne sont pas acceptables.</small></p><div id="cmtl"><small>Chargement…</small></div><button data-back>Retour</button>`;
+  try{
+    const r=await S.getDocs(S.query(S.collection(db,"comments"),S.orderBy("t","desc"),S.limit(50)));
+    $("#cmtl").innerHTML=r.docs.map(d=>{const x=d.data();return `<div class="line"><div><b>${esc(x.name||"?")}</b> <small>${new Date(x.t||0).toLocaleString("fr-FR")} · anime n°${esc(x.aid)}</small><br>${esc(x.text)}</div><button data-cmtadm="${esc(d.id)}">Supprimer</button></div>`}).join("")||"<small>Aucun commentaire pour le moment.</small>";
+  }catch(e){$("#cmtl").innerHTML=`<div class="alert">Lecture refusée : ${esc(e.code||e.message)}. Vérifie que les nouvelles règles Firestore sont publiées.</div>`}
+}
+document.addEventListener("click",async ev=>{
+  const t=ev.target.closest("button"); if(!t||busy) return; const d=t.dataset;
+  if("bdg" in d) return bdgLoad();
+  if("cmts" in d) return cmtOpen();
+  if("bpub" in d) return bdgPublish();
+  if("badd" in d){bGather();const k=d.badd,b={id:bid(),name:""};if(k==="badges"){b.type="eps";b.n=10;b.icon="🏅"}if(k==="frames"){b.kind="ring";b.color="#ffb547";b.color2="#4fd1b5"}if(k==="themes"){b.preset="aube"}bcfg[k].push(b);return bdgForm()}
+  if("bseed" in d){bGather();BEX.forEach(x=>bcfg.badges.push({id:bid(),desc:"",g:"",...x}));return bdgForm()}
+  if("bdel" in d){bGather();const [k,i]=d.bdel.split(":");bcfg[k].splice(+i,1);return bdgForm()}
+  if("cmtadm" in d){if(!confirm("Supprimer ce commentaire ?"))return;try{await FB.S.deleteDoc(FB.S.doc(FB.db,"comments",d.cmtadm));t.closest(".line")?.remove()}catch(e){say("Refusé : "+(e.code||e.message))}}
+});
+document.addEventListener("change",ev=>{const el=ev.target; if(el.dataset&&el.dataset.bf&&(el.tagName==="SELECT"||el.type==="color")&&bcfg){bGather();bdgForm()}});
+
+// ---- Diagnostic : tout est-il bien en ligne ?
+const DIAG_FILES=["badges.json","wrapped.json","theme.json","maintenance.json","support.json","news.json","newsimg.json","reco.json","coeurs.json","studios.json","firebase-config.json","catalogue.json"];
+async function diagOpen(){
+  $("#main").innerHTML=`<h2>Diagnostic</h2><p><small>Vérifie ce que tu as publié et ce que tes utilisateurs voient vraiment.</small></p><div id="dg"><small>Vérification en cours…</small></div><button data-diag>Revérifier</button><button data-back>Retour</button>`;
+  const rows=[], live=async p=>{try{const r=await fetch(p+"?t="+Date.now(),{cache:"no-store"});return r.ok?await r.text():null}catch(e){return null}};
+  // version de l'appli en ligne
+  const ix=await live("index.html"), m=ix&&ix.match(/KIROKU_BUILD="(\d+)"/);
+  rows.push(!ix?["❌","Appli (index.html)","introuvable en ligne : vérifie qu'il s'appelle exactement index.html"]
+    :!m?["⚠️","Appli (index.html)","ancienne version en ligne : envoie le dernier index.html sur GitHub"]
+    :+m[1]<+KIROKU_BUILD?["⚠️","Appli (index.html)","version "+m[1]+" en ligne, la dernière est "+KIROKU_BUILD+" : envoie le nouvel index.html"]:["✅","Appli (index.html)","à jour (version "+m[1]+")"]);
+  const am=await live("admin.html"), amm=am&&am.match(/KIROKU_BUILD="(\d+)"/);
+  rows.push(amm&&+amm[1]>=+KIROKU_BUILD?["✅","Studio (admin.html)","à jour (version "+amm[1]+")"]:["⚠️","Studio (admin.html)","ancienne version en ligne"]);
+  for(const f of DIAG_FILES){
+    let repo=null; try{const r=await gh("application/vnd.github.raw+json",{},f);repo=await r.text()}catch(e){if(e.status&&e.status!==404){rows.push(["❌",f,e.message]);continue}}
+    const lv=await live(f), norm=x=>{try{return JSON.stringify(JSON.parse(x))}catch(e){return x}};
+    rows.push(repo==null&&lv==null?["⚪",f,"jamais publié (normal si tu ne t'en sers pas)"]
+      :repo==null?["⚠️",f,"en ligne mais absent du dépôt"]
+      :lv==null?["⚠️",f,"publié sur GitHub mais pas encore en ligne (attends 2 à 5 min)"]
+      :norm(repo)===norm(lv)?["✅",f,"publié et en ligne"]:["⚠️",f,"la version en ligne est ancienne : GitHub met à jour, attends quelques minutes"]);
+  }
+  let pg="Déploiement GitHub Pages : information non disponible avec ta clé.";
+  try{const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/pages/builds/latest`,{cache:"no-store",headers:{Authorization:"Bearer "+cfg.token,Accept:"application/vnd.github+json"}});
+    if(r.ok){const j=await r.json();pg="Dernier déploiement GitHub Pages : "+({built:"réussi ✓",building:"en cours…",errored:"ÉCHEC ✗ ("+(j.error?.message||"voir GitHub")+")"}[j.status]||j.status)+" · "+new Date(j.updated_at).toLocaleString("fr-FR")}}catch(e){}
+  if($("#dg")) $("#dg").innerHTML=`<div class="alert ${/ÉCHEC/.test(pg)?"":"ok"}">${esc(pg)}</div>`+rows.map(([i,n,x])=>`<div class="line"><div>${i} <b>${esc(n)}</b><br><small>${esc(x)}</small></div></div>`).join("");
+}
+
 // ---- Maintenance (maintenance.json)
 let maintOn=false, maintTxt="", maintSha=null;
 async function maintLoad(quiet){
@@ -387,7 +526,7 @@ const WrapUI=(()=>{
   const need=()=>{if(!document.getElementById("wrapcss")){const s=document.createElement("style");s.id="wrapcss";s.textContent=css;document.head.appendChild(s)}};
   const fmtDur=min=>{const j=Math.floor(min/1440),h=Math.floor(min%1440/60);return j>0?{big:j,unit:j>1?"jours":"jour",rest:h+" h"}:{big:Math.floor(min/60),unit:"heures",rest:min%60+" min"}};
   const S={
-   intro:()=>`<div class="wem">🎁</div><div class="wk">Résumé ${d.year}</div><div class="wmid">${esc2(cfg.title||("Ton année anime, "+(d.name||"toi")))}</div><div class="wt">Prêt(e) à revoir tout ce que tu as regardé ?</div>`,
+   intro:()=>d.empty?`<div class="wem">📺</div><div class="wmid">Ton résumé se remplit tout seul</div><div class="wt">Ajoute des animes et coche tes épisodes : ils apparaîtront ici.</div><button class="wbtn" data-wclose>Fermer</button>`:`<div class="wem">🎁</div><div class="wk">Résumé ${d.year}</div><div class="wmid">${esc2(cfg.title||("Ton année anime, "+(d.name||"toi")))}</div><div class="wt">Prêt(e) à revoir tout ce que tu as regardé ?</div>${d.mode==="all"?`<div class="wsm">Basé sur toute ta liste. Coche tes épisodes au fil de l'année pour un résumé plus précis.</div>`:""}`,
    time:()=>{const t=fmtDur(d.min);return `<div class="wk">Cette année, tu as passé</div><div class="wbig" data-count="${t.big}">0</div><div class="wmid">${t.unit}</div><div class="wt">devant des animes… et ${esc2(t.rest)} de plus.</div><div class="wsm">Soit ${Math.round(d.min/60)} heures au total.</div>`},
    episodes:()=>`<div class="wk">Tu as regardé</div><div class="wbig" data-count="${d.eps}">0</div><div class="wmid">épisodes</div><div class="wt">${d.films?`${d.films} film${d.films>1?"s":""} · `:""}${d.done} anime${d.done>1?"s":""} terminé${d.done>1?"s":""}</div>`,
    genre:()=>{const g=d.genres||[];if(!g.length)return `<div class="wk">Ton genre n°1</div><div class="wt">Pas encore assez de données.</div>`;return `<div class="wk">Ton genre n°1</div><div class="wem">🏆</div><div class="wmid">${esc2(g[0][0])}</div><div class="wt">${g[0][1]} épisodes dans ce genre.</div>${g.length>1?`<div class="wchips">${g.slice(1,4).map(x=>`<span>${esc2(x[0])}</span>`).join("")}</div>`:""}`},
@@ -412,7 +551,7 @@ const WrapUI=(()=>{
   function open(c,data,host){
     need(); close(); cfg={...WDEFAULT,...c}; d={...WDEMO,...data}; host=host||document.body;
     slides=(cfg.slides||[]).filter(k=>WSLIDES[k]); if(!slides.length) slides=["intro","outro"];
-    if(d.empty) slides=["intro"];
+    if(d.empty) slides=["intro"]; else {if(d.mode==="all"||!d.streak) slides=slides.filter(k=>k!=="streak"); if(!d.month) slides=slides.filter(k=>k!=="month")}
     const th=WTHEMES[cfg.theme]||WTHEMES.aurore; auto=!matchMedia("(prefers-reduced-motion:reduce)").matches;
     root=document.createElement("div"); root.id="wrap"; root.setAttribute("role","dialog"); root.setAttribute("aria-label","Résumé de l'année"); if(!auto) root.classList.add("still");
     root.style.cssText=`position:${host===document.body?"fixed":"absolute"};--w0:${th.bg[0]};--w1:${th.bg[1]};--w2:${th.bg[2]};--wa:${th.ac}`;
@@ -456,7 +595,7 @@ async function fbDoLogin(next){
   say("Connexion…");
   try{await FB.U.signInWithEmailAndPassword(FB.auth,em,pw);try{localStorage.setItem("kiroku.studio.mail",em)}catch(e){}
     if(FB.cfg.adminUid&&FB.auth.currentUser.uid!==FB.cfg.adminUid){say("Ce compte n'est pas le compte créateur.");await FB.U.signOut(FB.auth);return}
-    say(""); next==="ann"?annOpen():liveOpen()}catch(e){say("Connexion refusée : "+(e.code||e.message))}
+    say(""); next==="ann"?annOpen():next==="cmt"?cmtOpen():liveOpen()}catch(e){say("Connexion refusée : "+(e.code||e.message))}
 }
 async function liveOpen(){
   if(!await needAuth("live")) return;
@@ -612,7 +751,21 @@ async function jget(path){
 }
 async function jput(path,data,sha,msg){
   const r=await(await gh("application/vnd.github+json",{method:"PUT",body:JSON.stringify({message:msg,content:b64(JSON.stringify(data)),...(sha?{sha}:{})})},path)).json();
+  watchLive(path,data);
   return r.content.sha;
+}
+// vérifie que le fichier publié est bien en ligne (GitHub Pages met 1 à 5 min)
+let liveWatch=0;
+async function watchLive(path,data){
+  const id=++liveWatch, want=JSON.stringify(data), t0=Date.now(), mine=()=>id===liveWatch;
+  const same=async()=>{try{const r=await fetch(path+"?t="+Date.now(),{cache:"no-store"});return r.ok&&JSON.stringify(await r.json())===want}catch(e){return false}};
+  const upd=m=>{if(mine()&&/^(Publié|En ligne|Pas encore en ligne)/.test($("#state").textContent))say(m)};
+  while(Date.now()-t0<300000){
+    await new Promise(r=>setTimeout(r,7000)); if(!mine()) return;
+    if(await same()){upd("En ligne ✓ Tes utilisateurs le voient (ils doivent rouvrir l'appli).");return}
+    upd("Publié ✓ En attente de la mise en ligne par GitHub…");
+  }
+  upd("Pas encore en ligne après 5 min : ouvre « Diagnostic » sur le tableau de bord.");
 }
 const errMsg=e=>e instanceof TypeError?"pas de connexion.":e.message;
 
@@ -712,8 +865,8 @@ function home(){
   ${dirty?`<div class="grid"><button class="tile pri" data-publish><span class="ti">🚀</span><b>Publier maintenant</b><small>Envoyer tes changements</small></button><button class="tile" data-drop><span class="ti">↩</span><b>Abandonner</b><small>Annuler les changements</small></button></div>`:""}
   <div class="gh">Catalogue</div><div class="grid">${tile("data-new","＋","Créer un anime","Nouvelle fiche, saga, épisodes","pri")}${tile("data-ani","✎","Corriger un anime","Titre, studio, synopsis, VF")}${tile("data-stu","🏢","Studios","Ton répertoire de studios")}</div>
   <div class="gh">Mise en avant</div><div class="grid">${tile("data-reco","🎞","Recommandations","Le carrousel de l'accueil")}${tile("data-gems","💎","Coups de cœur","Pépites sous-cotées")}${tile("data-newsm","📰","Actualités","Images et nouveautés","",newsNew||"")}</div>
-  <div class="gh">Communauté</div><div class="grid">${tile("data-live","📊","Statistiques","En ligne, comptes, installations")}${tile("data-ann","📣","Annonces","Notification pour tous")}${tile("data-fbcfg","🔐","Comptes","Configuration et règles")}</div>
-  <div class="gh">Apparence et services</div><div class="grid">${tile("data-amb","🎄","Ambiances","Noël, Halloween… avec aperçu")}${tile("data-wrapm","🎁","Résumé de l'année","Récap personnalisable")}${tile("data-sup","💛","Soutien et contact","Don, réseaux, site")}${tile("data-maint","🛠","Maintenance","Prévenir en cas de problème",maintOn?"red warn":"")}</div>
+  <div class="gh">Communauté</div><div class="grid">${tile("data-cmts","💬","Commentaires","Modérer les trailers")}${tile("data-live","📊","Statistiques","En ligne, comptes, installations")}${tile("data-ann","📣","Annonces","Notification pour tous")}${tile("data-fbcfg","🔐","Comptes","Configuration et règles")}</div>
+  <div class="gh">Apparence et services</div><div class="grid">${tile("data-amb","🎄","Ambiances","Noël, Halloween… avec aperçu")}${tile("data-bdg","🏅","Badges et style","Badges, titres, cadres, thèmes")}${tile("data-wrapm","🎁","Résumé de l'année","Récap personnalisable")}${tile("data-sup","💛","Soutien et contact","Don, réseaux, site")}${tile("data-maint","🛠","Maintenance","Prévenir en cas de problème",maintOn?"red warn":"")}${tile("data-diag","🩺","Diagnostic","Tout est-il bien en ligne ?")}</div>
   <h2 style="margin-top:26px">Mes fiches (${animes.length})</h2><input id="find" placeholder="Rechercher…"><div id="rows"></div><p><button data-logout>Se déconnecter</button></p>`;
   rows(""); newsPeek();
 }
@@ -840,6 +993,7 @@ document.addEventListener("change",ev=>{
 document.addEventListener("click",async ev=>{
   const t=ev.target.closest("button"); if(!t) return; const d=t.dataset; if(busy) return;
   if("wrapm" in d) return wrapLoad();
+  if("diag" in d) return diagOpen();
   if("won" in d){wGather();wcfg.on=!wcfg.on;return wrapForm()}
   if("wtheme" in d){wGather();wcfg.theme=d.wtheme;return wrapForm()}
   if("wtog" in d){wGather();const a=(wcfg.slides||[]).slice();const i=a.indexOf(d.wtog);if(i>=0)a.splice(i,1);else{const o=a.indexOf('outro');if(o>=0&&d.wtog!=='outro')a.splice(o,0,d.wtog);else a.push(d.wtog)}wcfg.slides=a;return wrapForm()}

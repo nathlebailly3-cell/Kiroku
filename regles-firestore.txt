@@ -50,6 +50,17 @@ service cloud.firestore {
       allow write: if signedIn() && request.auth.uid == uid;
       allow read: if isAdmin();
     }
+    match /shared/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || friendsOf(request.auth.uid + '_' + uid));
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+    match /comments/{cid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && okText() && request.resource.data.uid == request.auth.uid
+        && cid.matches(request.auth.uid + '_.*') && request.resource.data.aid is int
+        && request.resource.data.name is string && request.resource.data.text.size() <= 300;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
     match /announcements/{aid} {
       allow read: if signedIn();
       allow create: if isAdmin() && okText();

@@ -279,6 +279,7 @@ button.sm{padding:8px 14px;min-height:0;font-size:13px;margin-top:6px}
 <dialog id="dlg"></dialog>
 <script>
 "use strict";
+const KIROKU_BUILD="18";
 const API="https://graphql.anilist.co", KEY="kiroku.v1";
 const F="id title{romaji english} coverImage{extraLarge large} format status episodes duration averageScore seasonYear startDate{year month day} nextAiringEpisode{episode airingAt} isAdult";
 const STAT={cur:"En cours",rew:"Revisionnage",plan:"À voir",done:"Terminé",hold:"En pause",drop:"Abandonné"};
@@ -617,6 +618,7 @@ let filtersOpen=false;
 const FSVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6"/></svg>';
 function explore(){
   $("#main").innerHTML=`<div class="searchbar"><input type="search" id="q" enterkeyhint="search" placeholder="Rechercher un anime…" aria-label="Rechercher" value="${esc(q)}"><button data-ftog aria-label="Genres et filtres" class="${filtersOpen||genre||format||sect?"on":""}">${FSVG}</button></div>
+  <button class="on surp" data-surprise>🎲 Surprends-moi</button>
   <div id="filters" ${filtersOpen?"":"hidden"}>
   <div class="row">${[["","Tout"],["TV","Séries"],["MOVIE","Films"],["OVA","OVA"],["ONA","Web"],["SPECIAL","Spéciaux"]].map(([v,l])=>`<button data-format="${v}" class="${format===v?"on":""}">${l}</button>`).join("")}</div>
   <select id="genre" aria-label="Genre"><option value="">Tous les genres</option>${Object.entries(GENRES).map(([v,l])=>`<option value="${v}" ${genre===v?"selected":""}>${l}</option>`).join("")}</select>
@@ -765,8 +767,9 @@ function profilePage(){
   let min=a.reduce((s,e)=>s+e.p*(e.m.duration||24),0);
   const time=[[43200,"Mois"],[1440,"Jours"],[60,"Heures"],[1,"Minutes"]].map(([u,l])=>{const v=Math.floor(min/u);min%=u;return `<div><b>${v}</b><small>${l}</small></div>`}).join("");
   const notes=a.filter(e=>e.n), avg=notes.length?(notes.reduce((s,e)=>s+e.n,0)/notes.length).toFixed(1):"–";
-  return `<div class="phead"><div class="pbar"><button class="ib" data-tab="saved" aria-label="Bandes-annonces enregistrées" title="Bandes-annonces enregistrées">${IC.mark}${reelSaved.length?`<i class="cnt">${reelSaved.length}</i>`:""}</button><button class="ib" data-tab="settings" aria-label="Paramètres" title="Paramètres">${IC.gear}</button></div><div class="center"><div class="avatar" ${bg(prof.photo)}>${prof.photo?"":esc((prof.name||"?")[0].toUpperCase())}</div><h2>${esc(prof.name||"Mon profil")}</h2></div></div>
+  return `<div ${pthAttr(prof.pth)}><div class="pbar"><button class="ib" data-tab="saved" aria-label="Bandes-annonces enregistrées" title="Bandes-annonces enregistrées">${IC.mark}${reelSaved.length?`<i class="cnt">${reelSaved.length}</i>`:""}</button><button class="ib" data-tab="settings" aria-label="Paramètres" title="Paramètres">${IC.gear}</button></div><div class="center">${wrapFr(`<div class="avatar" ${bg(prof.photo)}>${prof.photo?"":esc((prof.name||"?")[0].toUpperCase())}</div>`,prof.frame)}<h2>${esc(prof.name||"Mon profil")}</h2>${titleOf(prof.title)?`<p class="ptitle">🏷 ${esc(titleOf(prof.title))}</p>`:""}</div></div>
   <div class="stats" style="grid-template-columns:repeat(3,1fr);margin-top:14px"><button class="stat" data-meview="social"><b>${followers.length}</b>abonnés</button><button class="stat" data-meview="social"><b>${following.size}</b>abonnements</button><button class="stat" data-tab="msg"><b>✉</b>messages</button></div>
+  <div class="row" style="margin-top:10px"><button data-tab="lists">📋 Mes listes${myLists.length?` (${myLists.length})`:""}</button><button data-bdgs>🏅 Badges${myBadges.length?` (${myBadges.length})`:""}</button></div>
   ${acct&&!prof.name?`<p class="msg">Choisis un pseudo (Paramètres, Profil) pour que les autres puissent te trouver.</p>`:""}${!acct&&fbCfg?`<p class="mut"><small>Crée un compte dans les Paramètres pour avoir des abonnés et des abonnements.</small></p>`:""}
   <h2>Vue d'ensemble</h2><div class="stats">${[[a.length,"animes ajoutés"],[eps,"épisodes vus"],[films,"films vus"],[avg,"note moyenne /10"]].map(([v,l])=>`<div class="stat"><b>${v}</b>${l}</div>`).join("")}</div>
   <h2>Temps de visionnage</h2><div class="time">${time}</div>
@@ -781,13 +784,14 @@ function settingsTab(){
   $("#main").innerHTML=`<div class="pagehead"><button data-tab="me" aria-label="Retour">←</button><h2>Paramètres</h2></div>
   <h2>Profil</h2><div class="sprof"><div class="avatar" ${bg(prof.photo)}>${prof.photo?"":esc((prof.name||"?")[0].toUpperCase())}</div><div class="txt"><b>${esc(prof.name||"Sans pseudo")}</b><br><small class="mut">Photo, pseudo et couleur</small></div><button class="on" data-pedit>Modifier</button></div>
   ${accountHtml()}
+  ${styleHtml()}
   <h2>Sauvegarde</h2><p class="mut">Exporte ta liste de temps en temps pour ne pas la perdre, ou importe-en une.</p>
   <div class="row"><button data-export>Exporter</button><button data-import>Importer</button></div>
   <input type="file" id="file" accept=".json,application/json" hidden>
   ${memOnly?`<p class="msg">Ce navigateur bloque l'enregistrement : exporte ta liste avant de fermer.</p>`:""}
   <h2>Apparence</h2><div class="row"><button data-ambtoggle>${ambOff()?"🔕 Ambiances de fête : désactivées":"🎉 Ambiances de fête : activées"}</button></div>
   <h2>Application</h2><div class="row">${installEvt?`<button class="on" data-install>Installer l'application</button>`:""}<button data-tuto>Revoir le tutoriel</button></div>
-  <h2>À propos</h2><p class="mut"><small>Kiroku est gratuit et sans publicité. Les données et les images des animes viennent de <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Kiroku n'est affilié à aucun service de streaming.</small></p>`;
+  <h2>À propos</h2><p class="mut"><small>Version ${KIROKU_BUILD}.</small></p><div class="row"><button data-refresh>↻ Actualiser l'appli</button></div><p class="mut"><small>Kiroku est gratuit et sans publicité. Les données et les images des animes viennent de <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Kiroku n'est affilié à aucun service de streaming.</small></p>`;
 }
 let meView="profile";
 const fbBtn=(id,n)=>acct&&id!==acct.uid&&followers.some(f=>f.from===id)&&!following.has(id)?`<button class="on sm" data-follow="${esc(id)}" data-fname="${esc(n||"")}">Suivre en retour</button>`:"";
@@ -1169,7 +1173,7 @@ const WrapUI=(()=>{
   const need=()=>{if(!document.getElementById("wrapcss")){const s=document.createElement("style");s.id="wrapcss";s.textContent=css;document.head.appendChild(s)}};
   const fmtDur=min=>{const j=Math.floor(min/1440),h=Math.floor(min%1440/60);return j>0?{big:j,unit:j>1?"jours":"jour",rest:h+" h"}:{big:Math.floor(min/60),unit:"heures",rest:min%60+" min"}};
   const S={
-   intro:()=>`<div class="wem">🎁</div><div class="wk">Résumé ${d.year}</div><div class="wmid">${esc2(cfg.title||("Ton année anime, "+(d.name||"toi")))}</div><div class="wt">Prêt(e) à revoir tout ce que tu as regardé ?</div>`,
+   intro:()=>d.empty?`<div class="wem">📺</div><div class="wmid">Ton résumé se remplit tout seul</div><div class="wt">Ajoute des animes et coche tes épisodes : ils apparaîtront ici.</div><button class="wbtn" data-wclose>Fermer</button>`:`<div class="wem">🎁</div><div class="wk">Résumé ${d.year}</div><div class="wmid">${esc2(cfg.title||("Ton année anime, "+(d.name||"toi")))}</div><div class="wt">Prêt(e) à revoir tout ce que tu as regardé ?</div>${d.mode==="all"?`<div class="wsm">Basé sur toute ta liste. Coche tes épisodes au fil de l'année pour un résumé plus précis.</div>`:""}`,
    time:()=>{const t=fmtDur(d.min);return `<div class="wk">Cette année, tu as passé</div><div class="wbig" data-count="${t.big}">0</div><div class="wmid">${t.unit}</div><div class="wt">devant des animes… et ${esc2(t.rest)} de plus.</div><div class="wsm">Soit ${Math.round(d.min/60)} heures au total.</div>`},
    episodes:()=>`<div class="wk">Tu as regardé</div><div class="wbig" data-count="${d.eps}">0</div><div class="wmid">épisodes</div><div class="wt">${d.films?`${d.films} film${d.films>1?"s":""} · `:""}${d.done} anime${d.done>1?"s":""} terminé${d.done>1?"s":""}</div>`,
    genre:()=>{const g=d.genres||[];if(!g.length)return `<div class="wk">Ton genre n°1</div><div class="wt">Pas encore assez de données.</div>`;return `<div class="wk">Ton genre n°1</div><div class="wem">🏆</div><div class="wmid">${esc2(g[0][0])}</div><div class="wt">${g[0][1]} épisodes dans ce genre.</div>${g.length>1?`<div class="wchips">${g.slice(1,4).map(x=>`<span>${esc2(x[0])}</span>`).join("")}</div>`:""}`},
@@ -1194,7 +1198,7 @@ const WrapUI=(()=>{
   function open(c,data,host){
     need(); close(); cfg={...WDEFAULT,...c}; d={...WDEMO,...data}; host=host||document.body;
     slides=(cfg.slides||[]).filter(k=>WSLIDES[k]); if(!slides.length) slides=["intro","outro"];
-    if(d.empty) slides=["intro"];
+    if(d.empty) slides=["intro"]; else {if(d.mode==="all"||!d.streak) slides=slides.filter(k=>k!=="streak"); if(!d.month) slides=slides.filter(k=>k!=="month")}
     const th=WTHEMES[cfg.theme]||WTHEMES.aurore; auto=!matchMedia("(prefers-reduced-motion:reduce)").matches;
     root=document.createElement("div"); root.id="wrap"; root.setAttribute("role","dialog"); root.setAttribute("aria-label","Résumé de l'année"); if(!auto) root.classList.add("still");
     root.style.cssText=`position:${host===document.body?"fixed":"absolute"};--w0:${th.bg[0]};--w1:${th.bg[1]};--w2:${th.bg[2]};--wa:${th.ac}`;
@@ -1232,23 +1236,31 @@ async function loadWrapped(){
   }catch(e){}
 }
 function wrapData(Y){
-  const ys=String(Y); let eps=0,films=0,min=0,done=0,sum=0,cnt=0; const days=new Set(),months=Array(12).fill(0),G={},ST={},items=[];
-  for(const e of Object.values(list)){
-    const ks=Object.values(e.d||{}).filter(v=>String(v).startsWith(ys)); if(!ks.length) continue;
-    const n=ks.length, dur=e.m.duration||24;
-    if(e.m.format==="MOVIE") films++; else eps+=n;
-    min+=n*dur; ks.forEach(v=>{days.add(v);const mo=+String(v).slice(5,7)-1;if(mo>=0&&mo<12)months[mo]++});
-    for(const g of e.m.genres||[]) G[g]=(G[g]||0)+n;
-    const st=e.m.studios?.nodes?.[0]?.name; if(st) ST[st]=(ST[st]||0)+n;
-    if(e.s==="done") done++; if(e.n){sum+=e.n;cnt++}
-    items.push({t:title(e.m),img:img(e.m),n,note:e.n||0});
-  }
-  const ds=[...days].sort(); let best=ds.length?1:0,run=1;
-  for(let i=1;i<ds.length;i++){run=(Date.parse(ds[i]+"T00:00:00Z")-Date.parse(ds[i-1]+"T00:00:00Z"))===864e5?run+1:1;if(run>best)best=run}
+  const ys=String(Y), all=Object.values(list);
+  const run=mode=>{
+    let eps=0,films=0,min=0,done=0,sum=0,cnt=0; const days=new Set(),months=Array(12).fill(0),G={},ST={},items=[];
+    for(const e of all){
+      let n,ks=[];
+      if(mode==="year"){ks=Object.values(e.d||{}).filter(v=>String(v).startsWith(ys));n=ks.length}else n=e.p||0;
+      if(!n) continue;
+      const dur=e.m.duration||24;
+      if(e.m.format==="MOVIE") films++; else eps+=n;
+      min+=n*dur; ks.forEach(v=>{days.add(v);const mo=+String(v).slice(5,7)-1;if(mo>=0&&mo<12)months[mo]++});
+      for(const g of e.m.genres||[]) G[g]=(G[g]||0)+n;
+      const st=e.m.studios?.nodes?.[0]?.name; if(st) ST[st]=(ST[st]||0)+n;
+      if(e.s==="done") done++; if(e.n){sum+=e.n;cnt++}
+      items.push({t:title(e.m),img:img(e.m),n,note:e.n||0});
+    }
+    return{eps,films,min,done,sum,cnt,days,months,G,ST,items};
+  };
+  let r=run("year"), mode="year";
+  if(!r.items.length){r=run("all");mode="all"}
+  const ds=[...r.days].sort(); let best=ds.length?1:0,rn=1;
+  for(let i=1;i<ds.length;i++){rn=(Date.parse(ds[i]+"T00:00:00Z")-Date.parse(ds[i-1]+"T00:00:00Z"))===864e5?rn+1:1;if(rn>best)best=rn}
   const top=a=>Object.entries(a).sort((x,y)=>y[1]-x[1]);
-  const mi=months.indexOf(Math.max(...months));
-  return{year:Y,name:prof.name||"",eps,films,done,min,genres:top(G).slice(0,4).map(([g,n])=>[GENRES[g]||g,n]),studio:top(ST)[0]||null,
-    top:items.sort((a,b)=>(b.note-a.note)||(b.n-a.n)).slice(0,5),avg:cnt?Math.round(sum/cnt*10)/10:0,streak:best,month:months[mi]>0?MOISW[mi]:"",empty:ds.length===0};
+  const mi=r.months.indexOf(Math.max(...r.months));
+  return{year:Y,mode,name:prof.name||"",eps:r.eps,films:r.films,done:r.done,min:r.min,genres:top(r.G).slice(0,4).map(([g,n])=>[GENRES[g]||g,n]),studio:top(r.ST)[0]||null,
+    top:r.items.sort((a,b)=>(b.note-a.note)||(b.n-a.n)).slice(0,5),avg:r.cnt?Math.round(r.sum/r.cnt*10)/10:0,streak:mode==="year"?best:0,month:mode==="year"&&r.months[mi]>0?MOISW[mi]:"",empty:r.items.length===0};
 }
 const wrapOpen=()=>{if(wrapCfg) WrapUI.open(wrapCfg,wrapData(wrapCfg.year),document.body)};
 const wrapCard=()=>wrapCfg?`<button class="wcard" data-wrap><span class="we">🎁</span><span><b>Ton résumé ${wrapCfg.year} est prêt</b><small>Touche pour le découvrir</small></span><span class="wgo">›</span></button>`:"";
@@ -1373,8 +1385,8 @@ const isSaved=id=>reelSaved.some(x=>x.id===id);
 function slideHtml(m,i){
   const t=ytOf(m), sv=isSaved(m.id), g=(m.genres||[]).slice(0,3).map(x=>GENRES[x]||x).join(" · ");
   return `<section class="reel" data-ri="${i}" data-y="${t.y}" data-id="${m.id}"><div class="rbg" ${bg(m.coverImage?.extraLarge||m.coverImage?.large)||`style="background-image:url('https://i.ytimg.com/vi/${t.y}/mqdefault.jpg')"`}></div><div class="rvid" style="background-image:url('https://i.ytimg.com/vi/${t.y}/mqdefault.jpg')"><div class="rplay"></div><div class="rtouch" data-rtap></div></div>
-  <div class="rinfo"><span class="rbadge">${t.l==="VF"?"VF":t.l==="VOSTFR"?"VOSTFR":"VO"}</span><b>${esc(title(m))}</b><small>${esc([info(m),m.averageScore?"★ "+(m.averageScore/10).toFixed(1):"",g].filter(Boolean).join(" · "))}</small><div class="row"><button class="on" data-rsheet="${m.id}">Voir la fiche</button><a class="chip" href="https://www.youtube.com/watch?v=${esc(t.y)}" target="_blank" rel="noopener">YouTube ↗</a></div></div>
-  <div class="rside"><button class="rb" data-rsound aria-label="Son">${reelMuted?SV.mute:SV.sound}</button><button class="rb save ${sv?"on":""}" data-rsave="${m.id}" aria-label="Enregistrer cette bande-annonce">${SV.mark}<small>${sv?"Enregistré":"Enregistrer"}</small></button></div></section>`;
+  <div class="rinfo"><span class="rbadge">${t.l==="VF"?"VF":t.l==="VOSTFR"?"VOSTFR":"VO"}</span><b>${esc(title(m))}</b><small>${esc([info(m),m.averageScore?"★ "+(m.averageScore/10).toFixed(1):"",g].filter(Boolean).join(" · "))}</small><div class="rtop" data-rtop="${m.id}"></div><div class="row"><button class="on" data-rsheet="${m.id}">Voir la fiche</button><a class="chip" href="https://www.youtube.com/watch?v=${esc(t.y)}" target="_blank" rel="noopener">YouTube ↗</a></div></div>
+  <div class="rside"><button class="rb" data-rcom="${m.id}" aria-label="Commentaires">💬<small>Avis</small></button><button class="rb" data-rshare="${m.id}" aria-label="Envoyer à un ami">✉<small>Envoyer</small></button><button class="rb" data-rsound aria-label="Son">${reelMuted?SV.mute:SV.sound}</button><button class="rb save ${sv?"on":""}" data-rsave="${m.id}" aria-label="Enregistrer cette bande-annonce">${SV.mark}<small>${sv?"Enregistré":"Enregistrer"}</small></button></div></section>`;
 }
 function reelOn(sec){
   const p=sec.querySelector(".rplay"); if(p.querySelector("iframe")) return;
@@ -1566,7 +1578,7 @@ function mergeRemote(rl,rt){
   for(const [id,r] of Object.entries(rl||{})){
     if(!Number.isInteger(r?.m?.id)||!r.m.title||!STAT[r.s]) continue;
     const l=list[id];
-    if(!l||(+r.t||0)>(+l.t||0)) list[id]={m:slim(r.m),s:r.s,p:Math.max(0,parseInt(r.p)||0),n:nt(r.n),d:cleanD(r.d),en:cleanEN(r.en),rw:Math.min(99,+r.rw||0),dold:cleanO(r.dold),t:+r.t||0};
+    if(!l||(+r.t||0)>(+l.t||0)) list[id]={m:slim(r.m),s:r.s,p:Math.max(0,parseInt(r.p)||0),n:nt(r.n),d:cleanD(r.d),en:cleanEN(r.en),rv:String(r.rv||"").slice(0,280),rw:Math.min(99,+r.rw||0),dold:cleanO(r.dold),t:+r.t||0};
   }
   for(const id of Object.keys(list)) if(tomb[id]&&tomb[id]>(list[id].t||0)) delete list[id];
   write("kiroku.tomb",tomb);
@@ -1580,15 +1592,16 @@ async function syncNow(){
       const d=snap.data(); let rl={},rt={};
       try{rl=JSON.parse(d.list||"{}");rt=JSON.parse(d.tomb||"{}")}catch(e){}
       mergeRemote(rl,rt); save();
-      try{const rp=d.prof?JSON.parse(d.prof):null; if(rp&&(!prof.name||(+rp.t||0)>(+prof.t||0))){prof={...prof,name:String(rp.name||prof.name||"").slice(0,24),color:okColor(rp.color)?rp.color:prof.color,photoSm:okUrl(rp.photoSm)?rp.photoSm:prof.photoSm,photo:prof.photo||(okUrl(rp.photoSm)?rp.photoSm:""),t:+rp.t||0};write("kiroku.profile",prof);applyProfile()}}catch(e){}
+      try{const rp=d.prof?JSON.parse(d.prof):null; if(rp&&(!prof.name||(+rp.t||0)>(+prof.t||0))){prof={...prof,name:String(rp.name||prof.name||"").slice(0,24),color:okColor(rp.color)?rp.color:prof.color,photoSm:okUrl(rp.photoSm)?rp.photoSm:prof.photoSm,photo:prof.photo||(okUrl(rp.photoSm)?rp.photoSm:""),t:+rp.t||0,priv:!!rp.priv,title:String(rp.title||"").slice(0,40),frame:String(rp.frame||"").slice(0,40),pth:String(rp.pth||"").slice(0,40)};write("kiroku.profile",prof);applyProfile()}}catch(e){}
       try{
         if((+d.reelT||0)>reelT){const rr=JSON.parse(d.reels||"[]");reelSaved=rr.filter(x=>x&&Number.isInteger(x.id)&&/^[\w-]{6,20}$/.test(x.y||"")).slice(0,200).map(x=>({id:x.id,t:String(x.t||"").slice(0,120),y:x.y,l:String(x.l||"VO").slice(0,8),c:/^https:\/\//.test(x.c||"")?x.c:""}));reelT=+d.reelT;write("kiroku.reels",reelSaved);write("kiroku.reelT",reelT)}
         if((+d.favT||0)>favT){const ff=JSON.parse(d.fav||"[]");fav=ff.filter(x=>x&&Number.isInteger(x.id)&&x.t).slice(0,10).map(x=>({id:x.id,t:String(x.t).slice(0,120),c:/^https:\/\//.test(x.c||"")?x.c:""}));favT=+d.favT;write("kiroku.top10",fav);write("kiroku.favT",favT)}
+        if((+d.listsT||0)>listsT){myLists=cleanLists(JSON.parse(d.lists||"[]"));listsT=+d.listsT;write("kiroku.lists",myLists);write("kiroku.listsT",listsT)}
       }catch(e){}
     }
     const body=JSON.stringify(list,replacer);
     if(body.length>900000){const e=new Error("big");e.kiroku="Ta liste est trop volumineuse pour être synchronisée.";throw e}
-    await S.setDoc(ref,{list:body,tomb:JSON.stringify(tomb),prof:JSON.stringify({name:prof.name||"",color:prof.color||"",photoSm:okUrl(prof.photoSm)?prof.photoSm:"",t:+prof.t||0}),reels:JSON.stringify(reelSaved.slice(0,200)),reelT,fav:JSON.stringify(fav),favT,updated:Date.now(),email:acct.email||""});
+    await S.setDoc(ref,{list:body,tomb:JSON.stringify(tomb),prof:JSON.stringify({name:prof.name||"",color:prof.color||"",photoSm:okUrl(prof.photoSm)?prof.photoSm:"",t:+prof.t||0,priv:!!prof.priv,title:prof.title||"",frame:prof.frame||"",pth:prof.pth||""}),lists:JSON.stringify(myLists),listsT,reels:JSON.stringify(reelSaved.slice(0,200)),reelT,fav:JSON.stringify(fav),favT,updated:Date.now(),email:acct.email||""});
     syncInfo={t:Date.now(),ok:true};
   }catch(e){syncInfo={t:Date.now(),ok:false,err:fbError(e)}}
   write("kiroku.syncinfo",syncInfo); syncing=false;
@@ -1659,6 +1672,7 @@ const bubbles=a=>{let day="",html="";for(const m of a){const dl=dayLab(m.t||Date
   const mine=m.from===acct?.uid, hm=new Date(m.t||Date.now()).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
   if(m.kind==="anime"&&m.aid!=null){html+=`<div class="bubble ${mine?"me":""} card" data-open="${Number(m.aid)}"><div class="cover" ${bg(httpsU(m.img))}></div><div class="txt"><small>${mine?"Tu as recommandé":"Il/elle te recommande"}</small><b>${esc(m.title||"Un anime")}</b><small>Touche pour voir la fiche</small></div><small class="hm">${hm}</small></div>`}
   else if(m.kind==="trailer"&&m.aid!=null){html+=`<div class="bubble ${mine?"me":""} card" data-open="${Number(m.aid)}"><div class="cover" ${bg(httpsU(m.img))}></div><div class="txt"><small>${mine?"Tu as partagé une bande-annonce":"Bande-annonce partagée"}</small><b>${esc(m.title||"Un anime")}</b><small>Touche pour la voir</small></div><small class="hm">${hm}</small></div>`}
+  else if(m.kind==="list"&&Array.isArray(m.items)){const its=m.items.filter(x=>x&&Number.isInteger(x.id)&&x.t).slice(0,30);html+=`<div class="bubble ${mine?"me":""} card"><div class="txt"><small>${mine?"Tu as partagé une liste":"Liste partagée"}</small><b>📋 ${esc(m.title||"Liste")}</b><small>${its.slice(0,4).map(x=>esc(x.t)).join(", ")}${its.length>4?"…":""}</small>${mine?"":`<br><button class="sm on" data-lsave="${esc(JSON.stringify(its))}" data-lname="${esc(m.title||"")}">Enregistrer cette liste</button>`}</div><small class="hm">${hm}</small></div>`}
   else html+=`<div class="bubble ${mine?"me":""}">${esc(m.text)}<small>${hm}</small></div>`}
   return html||`<p class="mut" style="text-align:center;margin-top:30px">Aucun message pour le moment.<br>Dis bonjour !</p>`};
 const annHtml=()=>anns.map(a=>`<div class="ann"><small class="mut">📣 Annonce · ${esc(when(a.t))}</small><br>${esc(a.text)}${isAdmin()?` <button data-anndel="${esc(a.id)}">Supprimer</button>`:""}</div>`).join("");
@@ -1696,10 +1710,10 @@ document.addEventListener("keydown",e=>{if(e.target.id==="msgtext"&&e.key==="Ent
 document.addEventListener("input",e=>{const t=e.target;if(t.id==="msgtext"){t.style.height="auto";t.style.height=Math.min(120,t.scrollHeight)+"px"}});
 async function sendCard(uid,name,card){
   if(!acct||!fb||!isFriend(uid)) return false;
-  const S=fb.S, now=Date.now(), me=acct.uid, pid=pidOf(me,uid), label=(card.kind==="trailer"?"🎬 ":"📎 ")+String(card.title||"Un anime").slice(0,60);
+  const S=fb.S, now=Date.now(), me=acct.uid, pid=pidOf(me,uid), label=(card.kind==="trailer"?"🎬 ":card.kind==="list"?"📋 ":"📎 ")+String(card.title||"Un anime").slice(0,60);
   try{
     await S.setDoc(S.doc(fb.db,"dms",pid),{members:[me,uid],names:{[me]:prof.name||"",[uid]:name||""},last:label,lastFrom:me,t:now},{merge:true});
-    await S.addDoc(S.collection(fb.db,"dms",pid,"messages"),{from:me,text:label,kind:card.kind,aid:Number(card.aid),title:String(card.title||"").slice(0,120),img:httpsU(card.img)||"",t:now});
+    await S.addDoc(S.collection(fb.db,"dms",pid,"messages"),{from:me,text:label,kind:card.kind,aid:Number(card.aid)||0,title:String(card.title||"").slice(0,120),img:httpsU(card.img)||"",...(card.kind==="list"?{items:(card.items||[]).slice(0,30)}:{}),t:now});
     return true;
   }catch(e){toast(fbError(e));return false}
 }
@@ -1719,7 +1733,7 @@ async function sendAnn(){
 
 /* ---------- Profil public, abonnés, abonnements ---------- */
 let following=new Map(), followers=[], profT=0;
-const myProfileDoc=()=>({name:prof.name||"",nameLower:(prof.name||"").toLowerCase(),photoSm:okUrl(prof.photoSm)?prof.photoSm:"",top:fav.slice(0,10),updated:Date.now()});
+const myProfileDoc=()=>({name:prof.name||"",nameLower:(prof.name||"").toLowerCase(),photoSm:okUrl(prof.photoSm)?prof.photoSm:"",priv:!!prof.priv,topIds:prof.priv?[]:fav.map(f=>f.id).filter(Number.isInteger).slice(0,10),ov:prof.priv?null:ovDoc(),title:prof.title||"",frame:prof.frame||"",pth:prof.pth||"",badges:(typeof myBadges!=="undefined"?myBadges:[]).slice(0,60),updated:Date.now()});
 function queueProfile(){if(!acct||!fb)return;clearTimeout(profT);profT=setTimeout(publishProfile,2500)}
 let profErr="", profOk=0;
 async function publishProfile(){
@@ -1728,7 +1742,8 @@ async function publishProfile(){
   catch(e){profErr=fbError(e);return false}
 }
 const pubStat=()=>profErr?`<p class="msg">Ton profil n'est pas visible par les autres : ${esc(profErr)}</p>`:(profOk&&prof.name?`<p class="mut"><small>✓ Ton profil est visible par les autres sous le pseudo « ${esc(prof.name)} ».</small></p>`:"");
-const avatarOf=p=>`<div class="avatar" ${bg(p.photoSm)}>${p.photoSm?"":esc((p.name||"?")[0].toUpperCase())}</div>`;
+const avatarOf=p=>wrapFr(avatarOf0(p),p.frame);
+const avatarOf0=p=>`<div class="avatar" ${bg(p.photoSm)}>${p.photoSm?"":esc((p.name||"?")[0].toUpperCase())}</div>`;
 async function followAction(uid,name){
   if(!acct||!fb) return;
   const S=fb.S, ref=S.doc(fb.db,"follows",acct.uid+"_"+uid);
@@ -1738,7 +1753,7 @@ async function followAction(uid,name){
   }catch(e){toast(fbError(e))}
   if($("#dlg").open&&$("#dlg").dataset.uview===uid) openUser(uid); else if(tab==="me"||tab==="settings") redrawMe(); else if(tab==="notif") notifTab(); else if(tab==="msg") msgRefresh();
 }
-async function openUser(uid){
+async function openUserOld(uid){
   if(!fb||!acct) return;
   showDialog(`<p class="msg">Chargement…</p>`); $("#dlg").dataset.uview=uid;
   try{
@@ -1818,7 +1833,7 @@ async function accAction(kind){
       for(const d of dl.docs){const ms=await S.getDocs(S.collection(fb.db,"dms",d.id,"messages")); for(const m of ms.docs) if(m.data().from===u.uid) await S.deleteDoc(m.ref); await S.deleteDoc(d.ref)}
       for(const f of ["from","to"]){const fl=await S.getDocs(S.query(S.collection(fb.db,"follows"),S.where(f,"==",u.uid)));for(const d of fl.docs) await S.deleteDoc(d.ref)}
       {const al=await S.getDocs(S.query(S.collection(fb.db,"activity"),S.where("uid","==",u.uid)));for(const d of al.docs) await S.deleteDoc(d.ref)}
-      for(const c of ["presence","installs"]) await S.deleteDoc(S.doc(fb.db,c,u.uid)).catch(()=>{});
+      for(const c of ["presence","installs","shared"]) await S.deleteDoc(S.doc(fb.db,c,u.uid)).catch(()=>{});
       await S.deleteDoc(S.doc(fb.db,"profiles",u.uid)); await S.deleteDoc(S.doc(fb.db,"users",u.uid));
       await fb.U.deleteUser(u);
     }
@@ -1862,7 +1877,7 @@ async function gateAction(kind){
   }catch(e){say(fbError(e))}
 }
 // déconnexion : la liste est d'abord envoyée au compte, puis effacée de cet appareil
-function wipeLocal(){["kiroku.v1","kiroku.tomb","kiroku.reels","kiroku.reelT","kiroku.reelseen","kiroku.top10","kiroku.favT","kiroku.rank","kiroku.notifs","kiroku.nseen","kiroku.eplog","kiroku.recapwk","kiroku.profile","kiroku.syncinfo","kiroku.msgseen","kiroku.annseen","kiroku.folseen","kiroku.seeded","kiroku.groups2","kiroku.sagas2","kiroku.items2","kiroku.acctOk"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}})}
+function wipeLocal(){["kiroku.v1","kiroku.lists","kiroku.listsT","kiroku.badgesSeen","kiroku.tomb","kiroku.reels","kiroku.reelT","kiroku.reelseen","kiroku.top10","kiroku.favT","kiroku.rank","kiroku.notifs","kiroku.nseen","kiroku.eplog","kiroku.recapwk","kiroku.profile","kiroku.syncinfo","kiroku.msgseen","kiroku.annseen","kiroku.folseen","kiroku.seeded","kiroku.groups2","kiroku.sagas2","kiroku.items2","kiroku.acctOk"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}})}
 async function doSignOut(){
   const say=t=>{const o=$("#accmsg");if(o)o.textContent=t};
   say("Envoi de ta liste au compte…"); clearTimeout(pushT); syncing=false; await syncNow();
@@ -1994,6 +2009,7 @@ async function render(){
     else if(tab==="saved") savedTab();
     else if(tab==="news") newsTab();
     else if(tab==="settings") settingsTab();
+    else if(tab==="lists") listsTab();
     else profile();
   }catch(e){ if(my===token) $("#main").insertAdjacentHTML("beforeend",`<p class="msg">${esc(errText(e))} <button data-retry>Réessayer</button></p>`); }
 }
@@ -2230,7 +2246,7 @@ document.addEventListener("change",async ev=>{
       let n=0;
       for(const e of Object.values(data)){
         if(!Number.isInteger(e?.m?.id)||!e.m.title||!STAT[e.s]) continue;
-        list[e.m.id]={m:slim(e.m),s:e.s,p:Math.max(0,parseInt(e.p)||0),n:nt(e.n),d:cleanD(e.d),en:cleanEN(e.en),rw:Math.min(99,+e.rw||0),dold:cleanO(e.dold),t:+e.t||Date.now()};n++;
+        list[e.m.id]={m:slim(e.m),s:e.s,p:Math.max(0,parseInt(e.p)||0),n:nt(e.n),d:cleanD(e.d),en:cleanEN(e.en),rv:String(e.rv||"").slice(0,280),rw:Math.min(99,+e.rw||0),dold:cleanO(e.dold),t:+e.t||Date.now()};n++;
       }
       save();profile();alert(n+" anime(s) importé(s).");
     }catch(e){alert("Ce fichier n'est pas une sauvegarde valide.")}
@@ -2286,7 +2302,8 @@ window.addEventListener("appinstalled",()=>{try{localStorage.removeItem("kiroku.
 
 /* ---------- Nouveaux boutons (v14) ---------- */
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-ambx],[data-tutonext],[data-tutoskip],[data-tuto],[data-prm],[data-ambtoggle],[data-shareanime],[data-sendto],[data-wrap]"); if(!t) return;
+  const t=e.target.closest("[data-ambx],[data-tutonext],[data-tutoskip],[data-tuto],[data-prm],[data-ambtoggle],[data-shareanime],[data-sendto],[data-wrap],[data-refresh]"); if(!t) return;
+  if(t.matches("[data-refresh]")){t.textContent="Actualisation…";(async()=>{try{for(const k of await caches.keys())await caches.delete(k);for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}catch(x){}location.reload()})();return}
   if(t.matches("[data-wrap]")){wrapOpen();return}
   if(t.matches("[data-ambtoggle]")){try{localStorage.setItem("kiroku.ambOff",ambOff()?"0":"1")}catch(x){}applyAmb(amb);if(tab==="settings")redrawMe();return}
   if(t.matches("[data-shareanime]")){const fr=friendList();shareCard={kind:"anime",aid:+t.dataset.shareanime,title:t.dataset.st,img:t.dataset.si};
@@ -2303,6 +2320,321 @@ document.addEventListener("input",e=>{
   if(t.id==="pz"||t.id==="px"||t.id==="py"){draft[t.id]=+t.value;photoPrev()}
   else if(t.id==="pcust"){draft.color=t.value;document.querySelectorAll("[data-color]").forEach(b=>b.classList.remove("sel"));t.closest(".cust")?.classList.add("sel");document.documentElement.style.setProperty("--acc",t.value)}
 });
+
+/* ===== v18 : badges, cadres et thèmes de profil (même code dans l'appli et dans Studio) ===== */
+var PTHEMES={
+ aube:{n:"Aube",bg:"linear-gradient(135deg,#ff7e5f,#d6336c 60%,#a1286b)",fx:"none"},
+ nuit:{n:"Nuit étoilée",bg:"linear-gradient(160deg,#0b1026,#1b2a5e 55%,#3a2a6e)",fx:"stars"},
+ neon:{n:"Néon",bg:"linear-gradient(135deg,#240046,#7b2ff7 55%,#f107a3)",fx:"stars"},
+ ocean:{n:"Océan",bg:"linear-gradient(160deg,#0575e6,#0a3d91 60%,#021b79)",fx:"bubbles"},
+ foret:{n:"Forêt",bg:"linear-gradient(135deg,#0f3d2e,#1f6f4a 60%,#3e9a6a)",fx:"petals"},
+ braise:{n:"Braise",bg:"linear-gradient(160deg,#2b0a0a,#8e1b0f 60%,#d9730d)",fx:"embers"},
+ sakura:{n:"Sakura",bg:"linear-gradient(135deg,#c2457f,#e0709f 60%,#f19bbd)",fx:"petals"},
+ neige:{n:"Neige",bg:"linear-gradient(160deg,#4a74c9,#2d4f9a 60%,#1c2f66)",fx:"snow"},
+ citrouille:{n:"Citrouille",bg:"linear-gradient(160deg,#1a1022,#5a2a0a 55%,#c4560c)",fx:"embers"},
+ noel:{n:"Noël",bg:"linear-gradient(135deg,#7a0f1c,#0f5a2c)",fx:"snow"},
+ fete:{n:"Fête",bg:"linear-gradient(135deg,#d93a1e,#c01868 50%,#6a28d6)",fx:"confetti"}
+};
+var FRAMEKINDS={ring:"Anneau",double:"Double anneau",glow:"Halo",neon:"Néon",rainbow:"Arc-en-ciel",dash:"Pointillés"};
+var BTYPES={eps:"Épisodes vus",done:"Animes terminés",films:"Films vus",streak:"Jours d'affilée",notes:"Animes notés",reviews:"Avis écrits",friends:"Amis",hours:"Heures de visionnage",lists:"Listes créées",genre:"Animes d'un genre"};
+var BGENRES={Action:"Action",Adventure:"Aventure",Comedy:"Comédie",Drama:"Drame",Fantasy:"Fantasy",Horror:"Horreur","Mahou Shoujo":"Magical girl",Mecha:"Mecha",Music:"Musique",Mystery:"Mystère",Psychological:"Psychologique",Romance:"Romance","Sci-Fi":"Science-fiction","Slice of Life":"Tranche de vie",Sports:"Sport",Supernatural:"Surnaturel",Thriller:"Thriller",Ecchi:"Ecchi"};
+function colOk(c){return /^#[0-9a-f]{6}$/i.test(c||"")}
+function frameAttrs(f){if(!f)return{cls:"",style:""};var k=FRAMEKINDS[f.kind]?f.kind:"ring";return{cls:"fr-"+k,style:"--fc:"+(colOk(f.color)?f.color:"#ffb547")+";--fc2:"+(colOk(f.color2)?f.color2:"#4fd1b5")}}
+function frameWrap(html,a){return a&&a.cls?'<span class="frw '+a.cls+'" style="'+a.style+'">'+html+'</span>':html}
+function bdgRule(b){var n=+b.n||1,s=n>1?"s":"";switch(b.type){case"eps":return"Voir "+n+" épisode"+s;case"done":return"Terminer "+n+" anime"+s;case"films":return"Voir "+n+" film"+s;case"streak":return n+" jour"+s+" d'affilée";case"notes":return"Noter "+n+" anime"+s;case"reviews":return"Écrire "+n+" avis";case"friends":return"Avoir "+n+" ami"+s;case"hours":return n+" heure"+s+" de visionnage";case"lists":return"Créer "+n+" liste"+s;case"genre":return n+" anime"+s+" "+(BGENRES[b.g]||b.g||"")}return""}
+(function(){
+ var css=".frw{display:contents}.frw.fr-ring>.avatar{box-shadow:0 0 0 3px var(--bg,#111),0 0 0 6px var(--fc)}.frw.fr-double>.avatar{box-shadow:0 0 0 3px var(--fc),0 0 0 5px var(--bg,#111),0 0 0 8px var(--fc2)}.frw.fr-glow>.avatar{box-shadow:0 0 0 2px var(--fc),0 0 16px 5px var(--fc)}.frw.fr-neon>.avatar{box-shadow:0 0 0 2px #fff,0 0 8px 3px var(--fc),0 0 22px 8px var(--fc2)}.frw.fr-dash>.avatar{outline:3px dashed var(--fc);outline-offset:3px}.frw.fr-rainbow>.avatar{animation:frr 3s linear infinite}@keyframes frr{0%{box-shadow:0 0 0 3px #111,0 0 0 6px #ff4d4d}20%{box-shadow:0 0 0 3px #111,0 0 0 6px #ffd24d}40%{box-shadow:0 0 0 3px #111,0 0 0 6px #4dff88}60%{box-shadow:0 0 0 3px #111,0 0 0 6px #4dc3ff}80%{box-shadow:0 0 0 3px #111,0 0 0 6px #c04dff}100%{box-shadow:0 0 0 3px #111,0 0 0 6px #ff4d4d}}"
+ +".pth{position:relative;overflow:hidden;isolation:isolate;border-radius:18px;color:#fff;padding:14px 8px 10px}.pth>*{position:relative;z-index:1}.pth h2,.pth p,.pth .mut{color:#fff;text-shadow:0 1px 6px #0008}.pth::before{content:'';position:absolute;left:0;right:0;top:-240px;bottom:0;z-index:0;pointer-events:none;background-size:240px 240px}"
+ +".pth.fx-snow::before{background-image:radial-gradient(3px 3px at 20px 30px,#fff,#0000),radial-gradient(2px 2px at 90px 120px,#fff,#0000),radial-gradient(4px 4px at 160px 60px,#fffd,#0000),radial-gradient(2px 2px at 210px 190px,#fff,#0000),radial-gradient(3px 3px at 60px 200px,#fff,#0000);animation:pfall 8s linear infinite}"
+ +".pth.fx-petals::before{background-image:radial-gradient(5px 3px at 30px 40px,#ffc0d6,#0000),radial-gradient(4px 3px at 120px 110px,#ffd6e4,#0000),radial-gradient(5px 3px at 190px 30px,#ffc0d6,#0000),radial-gradient(4px 3px at 80px 190px,#ffb0cc,#0000);animation:pfall 11s linear infinite}"
+ +".pth.fx-confetti::before{background-image:radial-gradient(3px 3px at 25px 35px,#ffd24d,#0000),radial-gradient(3px 3px at 100px 90px,#4dc3ff,#0000),radial-gradient(3px 3px at 170px 40px,#ff4d8d,#0000),radial-gradient(3px 3px at 60px 180px,#4dff88,#0000),radial-gradient(3px 3px at 210px 150px,#c04dff,#0000);animation:pfall 6s linear infinite}"
+ +".pth.fx-stars::before{top:0;background-image:radial-gradient(1.5px 1.5px at 25px 35px,#fff,#0000),radial-gradient(1px 1px at 100px 80px,#fff,#0000),radial-gradient(2px 2px at 170px 150px,#fff,#0000),radial-gradient(1px 1px at 60px 190px,#fff,#0000),radial-gradient(1.5px 1.5px at 210px 40px,#fff,#0000);animation:ptw 3s ease-in-out infinite alternate}"
+ +".pth.fx-bubbles::before{top:0;bottom:-240px;background-image:radial-gradient(circle at 30px 60px,#0000 5px,#bfe9ffaa 6px,#0000 7px),radial-gradient(circle at 150px 150px,#0000 8px,#bfe9ff88 9px,#0000 10px),radial-gradient(circle at 210px 40px,#0000 3px,#bfe9ffaa 4px,#0000 5px);animation:prise 10s linear infinite}"
+ +".pth.fx-embers::before{top:0;bottom:-240px;background-image:radial-gradient(2px 2px at 40px 50px,#ffb347,#0000),radial-gradient(2px 2px at 130px 120px,#ff7a18,#0000),radial-gradient(3px 3px at 200px 190px,#ffd27a,#0000),radial-gradient(2px 2px at 80px 210px,#ff8c42,#0000);animation:prise 7s linear infinite}"
+ +"@keyframes pfall{to{transform:translateY(240px)}}@keyframes prise{to{transform:translateY(-240px)}}@keyframes ptw{from{opacity:.3}to{opacity:1}}@media (prefers-reduced-motion:reduce){.pth::before,.frw>.avatar{animation:none!important}}";
+ try{var s=document.createElement("style");s.id="v18css";s.textContent=css;document.head.appendChild(s)}catch(e){}
+})();
+
+/* ===== v18 : profils publics, vu par, avis, trailers, badges, listes, Surprends-moi ===== */
+var BADGES_CFG=null, badgesTried=false, myBadges=[], badgesSeen=read("kiroku.badgesSeen",null);
+var myLists=read("kiroku.lists",[]), listsT=+read("kiroku.listsT",0)||0, curList="";
+var shCache={}, topCnt={}, shErr="", shLast=0, uview=null, surSeen=new Set();
+(function(){try{var s=document.createElement("style");s.textContent=`
+.bdgs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}.bdg{background:#ffffff22;border-radius:999px;padding:4px 10px;font-size:13px;display:inline-flex;gap:4px;align-items:center}.bdg small{font-size:12px}
+.ptitle{font-weight:700;margin:2px 0}.surp{width:100%;margin:8px 0;padding:12px;font-weight:800}
+.rtop{font-size:12px;opacity:.92;margin:2px 0 4px}.cmt{border-bottom:1px solid var(--line);padding:8px 0}.cmt small{color:var(--mut)}
+.fvw{background:var(--card);border-radius:14px;padding:10px 12px;margin:10px 0}.fvw h4{margin:0 0 6px}.fvw .chip{margin:2px}
+.rvw{border-top:1px solid var(--line);padding:6px 0}.lst{cursor:pointer}.lcov{display:flex;width:84px;flex:none}.lcov i{width:36px;height:52px;border-radius:6px;background:#0004 center/cover;margin-right:-14px;border:2px solid var(--bg)}
+.pick{display:flex;align-items:center;gap:10px;padding:10px;border:2px solid var(--line);border-radius:14px;margin:6px 0;cursor:pointer}.pick.on{border-color:var(--acc)}.pick.lock{opacity:.55}.pick .sw{width:44px;height:44px;border-radius:12px;flex:none}
+.bbar{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}.bbar i{display:block;height:100%;background:var(--acc2)}
+.uvtabs{display:flex;gap:6px;margin:10px 0}.uvtabs button{flex:1}#dlg .row{flex-wrap:wrap}
+`;document.head.appendChild(s)}catch(e){}})();
+
+const cfgFind=(k,id)=>(BADGES_CFG&&id)?(BADGES_CFG[k]||[]).find(x=>x.id===id):null;
+const wrapFr=(html,fid)=>{const f=cfgFind("frames",fid);return f?frameWrap(html,frameAttrs(f)):html};
+const titleOf=id=>cfgFind("titles",id)?.name||"";
+const isOpen=it=>!it.badge||myBadges.includes(it.badge);
+function pthList(){const t=BADGES_CFG?.themes||[];return t.length?t.filter(x=>PTHEMES[x.preset]).map(x=>({id:x.id,n:x.name,badge:x.badge,p:PTHEMES[x.preset]})):Object.entries(PTHEMES).map(([k,v])=>({id:k,n:v.n,badge:"",p:v}))}
+const pthDef=id=>id?(pthList().find(x=>x.id===id)?.p||null):null;
+const pthAttr=id=>{const p=pthDef(id);return p?`class="phead pth fx-${p.fx}" style="background:${p.bg}"`:`class="phead"`};
+async function loadBadges(){
+  if(badgesTried) return BADGES_CFG; badgesTried=true;
+  try{const r=await fetch("badges.json?t="+Date.now(),{cache:"no-store"});if(r.ok){const j=await r.json();const cl=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x.id==="string").slice(0,60);BADGES_CFG={badges:cl(j.badges),titles:cl(j.titles),frames:cl(j.frames),themes:cl(j.themes)}}}catch(e){}
+  if(!BADGES_CFG) BADGES_CFG={badges:[],titles:[],frames:[],themes:[]};
+  checkBadges(); if(tab==="me"||tab==="settings") redrawMe(); return BADGES_CFG;
+}
+function bestStreak(){
+  const days=new Set(); for(const e of Object.values(list)){for(const v of Object.values(e.d||{}))days.add(v);for(const v of Object.values(e.dold||{}))days.add(v)}
+  let best=0,run=0,prev=null; for(const d of [...days].sort()){if(prev){run=Math.round((new Date(d)-new Date(prev))/864e5)===1?run+1:1}else run=1;prev=d;if(run>best)best=run} return best;
+}
+function userStats(){
+  const a=Object.values(list), films=a.filter(e=>e.m.format==="MOVIE"&&e.p>0).length;
+  const eps=a.filter(e=>e.m.format!=="MOVIE").reduce((s,e)=>s+(e.p||0),0), min=a.reduce((s,e)=>s+(e.p||0)*(e.m.duration||24),0), notes=a.filter(e=>e.n);
+  return {n:a.length,eps,films,min,hours:Math.floor(min/60),done:a.filter(e=>e.s==="done").length,notes:notes.length,avg:notes.length?+(notes.reduce((s,e)=>s+e.n,0)/notes.length).toFixed(1):0,reviews:a.filter(e=>e.rv).length,friends:acct?friendList().length:0,lists:myLists.length,streak:bestStreak()};
+}
+const badgeVal=(b,st)=>b.type==="genre"?Object.values(list).filter(e=>(e.p>0||e.s==="done")&&(e.m.genres||[]).includes(b.g)).length:(st[b.type]||0);
+const earnedList=()=>{if(!BADGES_CFG)return[];const st=userStats();return BADGES_CFG.badges.filter(b=>badgeVal(b,st)>=(+b.n||1)).map(b=>b.id)};
+function checkBadges(){
+  if(!BADGES_CFG) return; const now=earnedList(), changed=now.join()!==myBadges.join(); myBadges=now;
+  if(badgesSeen===null){badgesSeen=now;write("kiroku.badgesSeen",now)}
+  else{const nw=now.filter(id=>!badgesSeen.includes(id)); if(nw.length){badgesSeen=[...new Set([...badgesSeen,...now])];write("kiroku.badgesSeen",badgesSeen);nw.forEach(id=>{const b=cfgFind("badges",id);if(b)toast("🏅 Nouveau badge : "+b.name)})}}
+  if(changed&&acct) queueProfile();
+}
+var bcT=0; function queueBadgeCheck(){clearTimeout(bcT);bcT=setTimeout(checkBadges,1500)}
+
+/* --- documents publics --- */
+const ovDoc=()=>{const s=userStats();return{n:s.n,eps:s.eps,films:s.films,min:s.min,avg:s.avg,done:s.done}};
+function sharedDoc(){
+  const lib=[],j=[];
+  for(const e of Object.values(list)){const m=e.m;
+    lib.push({i:m.id,t:title(m).slice(0,90),c:httpsU(img(m)||"")||"",s:e.s,p:e.p||0,n:e.n||0,r:(e.rv||"").slice(0,280),f:m.format||"",e:m.episodes||0});
+    for(const [ep,dt] of Object.entries(e.d||{})) j.push([m.id,+ep,dt,e.en?.[ep]||0]);
+  }
+  j.sort((a,b)=>String(b[2]).localeCompare(String(a[2])));
+  let doc={lib,j:j.slice(0,600),top:fav.slice(0,10).map(f=>({id:f.id,t:f.t,c:f.c||""})),updated:Date.now()};
+  if(JSON.stringify(doc).length>900000) doc={...doc,lib:lib.slice(0,600),j:j.slice(0,200)};
+  return doc;
+}
+async function publishShared(){
+  if(!acct||!fb||!prof.name) return;
+  const S=fb.S, ref=S.doc(fb.db,"shared",acct.uid);
+  try{ if(prof.priv) await S.deleteDoc(ref); else await S.setDoc(ref,sharedDoc()); shErr="";shLast=Date.now() }catch(e){shErr=fbError(e)}
+}
+var shT=0; function queueShared(){if(!acct||!fb)return;clearTimeout(shT);shT=setTimeout(()=>{publishShared();queueProfile()},9000)}
+var _qs=queueSync; queueSync=function(){_qs.apply(this,arguments);queueShared();queueBadgeCheck()};
+var _pp0=publishProfile; publishProfile=async function(){const ok=await _pp0.apply(this,arguments);if(ok&&Date.now()-shLast>60000)publishShared();return ok};
+async function getShared(uid,force){
+  const c=shCache[uid]; if(!force&&c&&Date.now()-c.t<180000) return c.d;
+  const S=fb.S, s=await S.getDoc(S.doc(fb.db,"shared",uid)); const d=s.exists()?s.data():null; shCache[uid]={t:Date.now(),d}; return d;
+}
+
+/* --- profil public d'un utilisateur --- */
+const timeBlock=min=>[[43200,"Mois"],[1440,"Jours"],[60,"Heures"],[1,"Minutes"]].map(([u,l])=>{const v=Math.floor(min/u);min%=u;return `<div><b>${v}</b><small>${l}</small></div>`}).join("");
+async function openUser(uid){
+  if(!fb||!acct) return;
+  showDialog(`<p class="msg">Chargement…</p>`); $("#dlg").dataset.uview=uid;
+  try{
+    await loadBadges();
+    const S=fb.S, snap=await S.getDoc(S.doc(fb.db,"profiles",uid)), p=snap.exists()?snap.data():{name:"Utilisateur"};
+    const nb=async(f,v)=>(await S.getDocs(S.query(S.collection(fb.db,"follows"),S.where(f,"==",v)))).docs.length;
+    const [a,b]=await Promise.all([nb("to",uid),nb("from",uid)]);
+    if($("#dlg").dataset.uview!==uid) return;
+    const fr=uid===acct.uid||isFriend(uid);
+    uview={uid,p,fr,a,b,sh:null,err:"",tab:"lib",f:"all",n:40};
+    drawUser();
+    if(fr&&!p.priv){try{uview.sh=await getShared(uid,true)}catch(e){uview.err=fbError(e)} if($("#dlg").dataset.uview===uid&&uview.uid===uid) drawUser()}
+  }catch(e){showDialog(`<p class="msg">${esc(fbError(e))}</p>`)}
+}
+function drawUser(){
+  const U=uview, p=U.p, uid=U.uid, ov=p.ov, th=pthDef(p.pth), self=uid===acct.uid;
+  const bad=(p.badges||[]).map(id=>cfgFind("badges",id)).filter(Boolean);
+  const btns=self?"":`<button class="${following.has(uid)?"":"on"}" data-follow="${esc(uid)}" data-fname="${esc(p.name||"")}">${following.has(uid)?"Se désabonner":followers.some(f=>f.from===uid)?"Suivre en retour":"S'abonner"}</button>${isFriend(uid)?` <button class="on" data-dm="${esc(uid)}" data-dmname="${esc(p.name||"")}">✉ Écrire un message</button>`:""}${following.has(uid)&&!isFriend(uid)?`<p class="mut"><small>Vous pourrez vous écrire quand cette personne s'abonnera aussi à toi.</small></p>`:""}`;
+  let h=`<div ${th?`class="pth fx-${th.fx}" style="background:${th.bg};margin-bottom:10px"`:`style="margin-bottom:10px"`}><div class="center">${avatarOf(p)}<h2>${esc(p.name||"Utilisateur")}</h2>${titleOf(p.title)?`<p class="ptitle">🏷 ${esc(titleOf(p.title))}</p>`:""}<p class="mut">${U.a} abonné${U.a>1?"s":""} · ${U.b} abonnement${U.b>1?"s":""}</p>${bad.length?`<div class="bdgs">${bad.slice(0,10).map(b=>`<span class="bdg">${esc(b.icon||"🏅")}<small>${esc(b.name)}</small></span>`).join("")}</div>`:""}${btns}</div></div>`;
+  if(p.priv){h+=`<p class="mut center">🔒 Ce profil est privé.</p>`}
+  else{
+    if(ov) h+=`<h2>Vue d'ensemble</h2><div class="stats">${[[ov.n,"animes ajoutés"],[ov.eps,"épisodes vus"],[ov.films,"films vus"],[ov.avg||"–","note moyenne /10"]].map(([v,l])=>`<div class="stat"><b>${v}</b>${l}</div>`).join("")}</div><h2>Temps de visionnage</h2><div class="time">${timeBlock(ov.min||0)}</div>`;
+    else h+=`<p class="mut center">Pas encore de statistiques.</p>`;
+    if(!U.fr) h+=`<p class="mut"><small>🔒 Abonnez-vous mutuellement pour voir sa bibliothèque, son journal et son top 10.</small></p>`;
+    else if(U.err) h+=`<p class="msg">${esc(U.err)}</p>`;
+    else if(!U.sh) h+=`<p class="mut"><small>Chargement de sa bibliothèque…</small></p>`;
+    else{
+      h+=`<div class="uvtabs">${[["lib","Bibliothèque"],["jr","Journal"],["top","Top 10"]].map(([k,l])=>`<button data-uvtab="${k}" class="${U.tab===k?"on":""}">${l}</button>`).join("")}</div>`;
+      const lib=U.sh.lib||[];
+      if(U.tab==="lib"){
+        const cnt=k=>lib.filter(x=>x.s===k).length;
+        const rows=lib.filter(x=>U.f==="all"||x.s===U.f).sort((a,b)=>(b.n||0)-(a.n||0));
+        h+=`<div class="chips2"><button data-uvf="all" class="${U.f==="all"?"on":""}">Tout (${lib.length})</button>${Object.entries(STAT).filter(([k])=>cnt(k)).map(([k,l])=>`<button data-uvf="${k}" class="${U.f===k?"on":""}">${l} (${cnt(k)})</button>`).join("")}</div>`;
+        h+=rows.slice(0,U.n).map(x=>{favPh({id:x.i,t:x.t,c:x.c});return `<div class="line" data-open="${Number(x.i)}"><div class="cover" ${bg(x.c)}></div><div class="txt"><b>${esc(x.t)}</b><br><small>${esc(STAT[x.s]||"")} · ${x.p}${x.e?"/"+x.e:""} ép.${x.n?" · ★ "+f1(x.n):""}</small>${x.r?`<p class="mut"><small>« ${esc(x.r)} »</small></p>`:""}</div></div>`}).join("")||`<p class="mut">Rien ici pour le moment.</p>`;
+        if(rows.length>U.n) h+=`<p class="msg"><button data-uvmore>Voir plus</button></p>`;
+      }else if(U.tab==="jr"){
+        const by={}; for(const [i,ep,dt,nt0] of U.sh.j||[]){(by[dt+"|"+i]=by[dt+"|"+i]||{dt,i,eps:[],ns:[]}).eps.push(ep);if(nt0)by[dt+"|"+i].ns.push(nt0)}
+        const rows=Object.values(by).sort((a,b)=>b.dt.localeCompare(a.dt)).slice(0,U.n); let last="";
+        h+=rows.map(r=>{const x=lib.find(k=>k.i===r.i)||{t:"Anime",c:""}; favPh({id:r.i,t:x.t,c:x.c}); const [y,mo,dd]=r.dt.split("-").map(Number), mk=r.dt.slice(0,7); let o="";
+          if(mk!==last){last=mk;o+=`<h3 class="dmonth">${esc(new Date(y,mo-1,1).toLocaleDateString("fr-FR",{month:"long",year:"numeric"}))}</h3>`}
+          const eps=r.eps.sort((a,b)=>a-b), film=x.f==="MOVIE"&&(x.e||1)===1;
+          return o+`<div class="line dv" data-open="${Number(r.i)}"><span class="dd">${dd}</span><div class="cover" ${bg(x.c)}></div><div class="txt"><b class="one">${esc(x.t)}</b><br><small>${film?"Film":"Ép. "+epRange(eps)}${r.ns.length?" · ★ "+f1(Math.round(r.ns.reduce((a,b)=>a+b,0)/r.ns.length*10)/10)+"/10":""}</small></div></div>`}).join("")||`<p class="mut">Journal vide.</p>`;
+      }else{
+        const t=U.sh.top||[]; t.forEach(f=>favPh({id:f.id,t:f.t,c:f.c||""}));
+        h+=t.length?t.map((f,i)=>`<div class="line rk" data-open="${Number(f.id)}"><span class="num pos${i<3?" p"+(i+1):""}">${i+1}</span><div class="cover" ${bg(f.c)}></div><div class="txt"><b>${esc(f.t)}</b></div></div>`).join(""):`<p class="mut">Pas encore de top 10.</p>`;
+      }
+    }
+  }
+  const y=$("#dlg").scrollTop; showDialog(h); $("#dlg").dataset.uview=uid; $("#dlg").scrollTop=y;
+}
+
+/* --- « Vu par », favoris d'amis, avis --- */
+async function friendsData(){
+  const out=[]; await Promise.all(friendList().map(async([id,n])=>{try{const d=await getShared(id);if(d)out.push({id,n,d})}catch(e){}})); return out;
+}
+async function fillFriends(m){
+  if(!acct||!fb||!friendList().length) return;
+  const fd=await friendsData(), box=$("#friendsInfo"); if(!box||current?.id!==m.id) return;
+  const seenBy=[],favBy=[],revs=[];
+  for(const f of fd){const x=(f.d.lib||[]).find(k=>k.i===m.id);
+    if(x){if(x.s==="done"||x.s==="cur"||x.s==="rew"||x.p>0)seenBy.push({f,x});if(x.r)revs.push({f,x})}
+    if((f.d.top||[]).some(t=>t.id===m.id))favBy.push(f)}
+  let h="";
+  if(seenBy.length) h+=`<h4>👀 Vu par tes amis</h4>${seenBy.map(({f,x})=>`<span class="chip" data-user="${esc(f.id)}">${esc(f.n||"Ami")} · ${x.s==="done"?"✓ terminé":x.s==="cur"?"en cours ("+x.p+" ép.)":x.s==="rew"?"revoit":x.p+" ép."}${x.n?" · ★ "+f1(x.n):""}</span>`).join("")}`;
+  if(favBy.length) h+=`<h4 style="margin-top:8px">❤ ${favBy.length>1?favBy.length+" amis l'ont dans leur top 10":"1 ami l'a dans son top 10"}</h4><small class="mut">${favBy.map(f=>esc(f.n||"Ami")).join(", ")}</small>`;
+  if(revs.length) h+=`<h4 style="margin-top:8px">💬 Avis de tes amis</h4>${revs.map(({f,x})=>`<div class="rvw"><b>${esc(f.n||"Ami")}</b>${x.n?" ★ "+f1(x.n):""}<br><small>« ${esc(x.r)} »</small></div>`).join("")}`;
+  box.innerHTML=h?`<div class="fvw">${h}</div>`:"";
+}
+var _ds=drawSheet; drawSheet=function(){_ds.apply(this,arguments);try{afterSheet()}catch(e){}};
+function afterSheet(){
+  const m=current; if(!m||!$("#dlg").open) return; const e=list[m.id], row=$("#dlg .row"); if(!row) return;
+  row.insertAdjacentHTML("beforeend",`<button data-addlist="${m.id}">＋ Liste</button>`);
+  if(acct&&friendList().length){row.insertAdjacentHTML("afterend",`<div id="friendsInfo"></div>`);fillFriends(m)}
+  const ns=$("#note");
+  if(e&&ns&&!$("#rvbox")) ns.parentElement.insertAdjacentHTML("afterend",`<div id="rvbox" style="margin-top:8px"><textarea id="rvtxt" maxlength="280" rows="2" placeholder="Mon avis en quelques mots (visible par mes amis)">${esc(e.rv||"")}</textarea></div>`);
+}
+document.addEventListener("change",ev=>{const t=ev.target; if(t.id==="rvtxt"&&current&&list[current.id]){setEntry(current,{rv:t.value.trim().slice(0,280)});toast("Avis enregistré.")}});
+
+/* --- trailers : top 10, commentaires, partage --- */
+async function topCount(id){
+  if(!acct||!fb||!document.querySelector(`[data-rtop="${id}"]`)) return;
+  let c=topCnt[id];
+  if(!c||Date.now()-c.t>300000){try{const S=fb.S,r=await S.getDocs(S.query(S.collection(fb.db,"profiles"),S.where("topIds","array-contains",id),S.limit(100)));c=topCnt[id]={t:Date.now(),n:r.size}}catch(e){return}}
+  document.querySelectorAll(`[data-rtop="${id}"]`).forEach(b=>{b.textContent=c.n?`🏆 Dans le top 10 de ${c.n>=100?"100+":c.n} personne${c.n>1?"s":""}`:"🏆 Pas encore dans un top 10"});
+}
+var _ro=reelOn; reelOn=function(sec){_ro.apply(this,arguments);try{topCount(+sec.dataset.id)}catch(e){}};
+async function openComments(aid,tt){
+  if(!acct||!fb){showDialog(`<h3>Commentaires</h3><p class="msg">Crée un compte (page Profil) pour lire et écrire des commentaires.</p>`);return}
+  showDialog(`<h3>💬 ${esc(tt)}</h3><div id="cmtlist"><p class="msg">Chargement…</p></div><textarea id="cmttxt" maxlength="300" rows="2" placeholder="Ton commentaire (300 caractères max)…"></textarea><button class="on" data-cmtsend="${aid}" data-ct="${esc(tt)}">Publier</button>`);
+  loadComments(aid);
+}
+async function loadComments(aid){
+  try{
+    const S=fb.S, r=await S.getDocs(S.query(S.collection(fb.db,"comments"),S.where("aid","==",aid),S.limit(60)));
+    const el=$("#cmtlist"); if(!el) return;
+    const L=r.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.t||0)-(a.t||0));
+    el.innerHTML=L.map(c=>`<div class="cmt"><b>${esc(c.name||"Utilisateur")}</b> <small>${new Date(c.t||0).toLocaleDateString("fr-FR")}</small>${c.uid===acct.uid?` <button class="sm" data-cmtdel="${esc(c.id)}" data-ca="${aid}">Supprimer</button>`:""}<br>${esc(c.text)}</div>`).join("")||`<p class="mut">Aucun commentaire. Sois le premier !</p>`;
+  }catch(e){const el=$("#cmtlist");if(el)el.innerHTML=`<p class="msg">${esc(fbError(e))}</p>`}
+}
+function pickFriend(card){
+  const fr=friendList(); shareCard=card;
+  showDialog(`<h3>Envoyer à un ami</h3><p class="mut"><small>${esc(card.title)}</small></p>${fr.length?fr.map(([id,n])=>`<div class="line who" data-sendto="${esc(id)}" data-sname="${esc(n||"")}">${miniAv(id,n)}<div class="txt"><b>${esc(n||"Ami")}</b></div></div>`).join(""):`<p class="msg">Tu n'as pas encore d'ami : abonnez-vous mutuellement pour pouvoir échanger.</p>`}`);
+}
+
+/* --- listes personnalisées --- */
+const lid=()=>"l"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function listSave(){listsT=Date.now();write("kiroku.lists",myLists);write("kiroku.listsT",listsT);queueSync()}
+function cleanLists(a){return(Array.isArray(a)?a:[]).filter(l=>l&&typeof l.id==="string"&&l.name).slice(0,50).map(l=>({id:String(l.id).slice(0,20),name:String(l.name).slice(0,40),items:(Array.isArray(l.items)?l.items:[]).filter(x=>x&&Number.isInteger(x.id)&&x.t).slice(0,200).map(x=>({id:x.id,t:String(x.t).slice(0,120),c:/^https:\/\//.test(x.c||"")?x.c:""}))}))}
+function listsTab(){
+  const L=myLists.find(x=>x.id===curList);
+  if(L){
+    $("#main").innerHTML=`<div class="pagehead"><button data-lback aria-label="Retour">←</button><h2>${esc(L.name)}</h2></div>
+    <div class="row"><button data-lren>Renommer</button><button data-lshare>✉ Envoyer à un ami</button><button data-ldel>Supprimer</button></div>
+    <div class="row"><input id="lsq" type="search" placeholder="Chercher un anime à ajouter…"><button class="on" data-lsrch>Chercher</button></div><div id="lsres"></div>
+    <h3>${L.items.length} anime${L.items.length>1?"s":""}</h3>
+    ${L.items.map(x=>{favPh({id:x.id,t:x.t,c:x.c});return `<div class="line"><div class="cover" data-open="${x.id}" ${bg(x.c)}></div><div class="txt" data-open="${x.id}"><b>${esc(x.t)}</b></div><button class="sm" data-lrm="${x.id}" aria-label="Retirer">✕</button></div>`}).join("")||`<p class="mut">Liste vide. Cherche un anime ci-dessus ou utilise « ＋ Liste » sur sa fiche.</p>`}`;
+    return;
+  }
+  $("#main").innerHTML=`<div class="pagehead"><button data-tab="me" aria-label="Retour">←</button><h2>Mes listes</h2></div>
+  <div class="row"><input id="lname" maxlength="40" placeholder="Nom (ex : Mes animes de l'été)"><button class="on" data-lnew>Créer</button></div>
+  ${myLists.map(l=>`<div class="line lst" data-lopen="${esc(l.id)}"><div class="lcov">${l.items.slice(0,3).map(x=>`<i ${bg(x.c)}></i>`).join("")||`<i></i>`}</div><div class="txt"><b>${esc(l.name)}</b><br><small>${l.items.length} anime${l.items.length>1?"s":""}</small></div><span class="wgo">›</span></div>`).join("")||`<p class="mut">Aucune liste pour le moment. Crée-en une, puis ajoute des animes depuis leur fiche avec « ＋ Liste ». Tu pourras ensuite l'envoyer à un ami.</p>`}`;
+}
+function addToListDialog(id){
+  const m=current&&current.id===id?current:seen[id]||list[id]?.m; if(!m) return;
+  showDialog(`<h3>Ajouter à une liste</h3><p class="mut"><small>${esc(title(m))}</small></p>${myLists.map(l=>`<div class="line who" data-lpick="${esc(l.id)}" data-lid="${id}"><div class="txt"><b>${esc(l.name)}</b><br><small>${l.items.some(x=>x.id===id)?"✓ déjà dedans":l.items.length+" animes"}</small></div></div>`).join("")}
+  <div class="row"><input id="lname2" maxlength="40" placeholder="Nouvelle liste…"><button class="on" data-lnew2="${id}">Créer et ajouter</button></div>`);
+}
+const lItem=m=>({id:m.id,t:title(m).slice(0,120),c:httpsU(img(m)||"")||""});
+
+/* --- Surprends-moi --- */
+async function surprise(){
+  showDialog(`<p class="msg">🎲 Je cherche une pépite pour toi…</p>`);
+  const w={}; for(const e of Object.values(list)){const k=e.s==="drop"?-1:(e.s==="done"?2:1)+(e.n>=8?2:e.n>=6?1:0);for(const g of e.m.genres||[])w[g]=(w[g]||0)+k}
+  let gs=Object.entries(w).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]); if(!gs.length) gs=["Action","Comedy","Fantasy","Drama"];
+  try{
+    for(let i=0;i<4;i++){
+      const g=gs[Math.floor(Math.random()*gs.length)], pg=1+Math.floor(Math.random()*6);
+      const r=await gql(`query($g:String,$p:Int){Page(page:$p,perPage:25){media(type:ANIME,genre:$g,sort:POPULARITY_DESC,isAdult:false,format_in:[TV,MOVIE,ONA,OVA]){${F} genres}}}`,{g,p:pg});
+      const c=(r.Page.media||[]).filter(m=>!list[m.id]&&!surSeen.has(m.id)&&m.status!=="NOT_YET_RELEASED");
+      if(c.length){const m=c[Math.floor(Math.random()*c.length)];surSeen.add(m.id);seen[m.id]=m;surShow(m,g);return}
+    }
+    showDialog(`<p class="msg">Je n'ai rien trouvé de nouveau, réessaie !</p><button class="on" data-surprise>🎲 Réessayer</button>`);
+  }catch(e){showDialog(`<p class="msg">${esc(errText(e))}</p><button class="on" data-surprise>🎲 Réessayer</button>`)}
+}
+function surShow(m,g){
+  showDialog(`<div class="banner" ${cover(m)}></div><div class="head"><div class="cover" ${cover(m)}></div><div><h3>${esc(title(m))}</h3><p class="mut">${esc(info(m))}</p>${m.averageScore?`<p>★ ${(m.averageScore/10).toFixed(1)}/10</p>`:""}<p><small>${esc((m.genres||[]).map(x=>GENRES[x]||x).join(" · "))}</small></p></div></div>
+  <p class="mut">Proposé parce que tu aimes le genre « ${esc(GENRES[g]||g)} ».</p>
+  <div class="row"><button class="on" data-open="${m.id}">Voir la fiche</button><button data-suradd="${m.id}">＋ À voir</button><button data-surprise>🎲 Un autre</button></div>`);
+}
+
+/* --- badges et style --- */
+function bdgsDialog(){
+  const c=BADGES_CFG, st=userStats();
+  showDialog(`<h3>🏅 Mes badges</h3>${c&&c.badges.length?c.badges.map(b=>{const v=Math.min(badgeVal(b,st),+b.n||1),n=+b.n||1,ok=myBadges.includes(b.id);return `<div class="pick ${ok?"on":"lock"}"><div class="sw" style="display:grid;place-items:center;font-size:26px;background:var(--card)">${esc(b.icon||"🏅")}</div><div class="txt"><b>${esc(b.name)}</b> ${ok?"✓":""}<br><small>${esc(b.desc||bdgRule(b))}</small><div class="bbar"><i style="width:${v/n*100}%"></i></div><small>${v} / ${n}</small></div></div>`}).join(""):`<p class="mut">Aucun badge pour le moment. Le créateur en ajoutera bientôt !</p>`}`);
+}
+function styleDialog(k){
+  const L={titles:["🏷 Choisis ton titre","title",(BADGES_CFG?.titles||[]).map(x=>({id:x.id,n:x.name,badge:x.badge}))],frames:["🖼 Choisis ton cadre","frame",(BADGES_CFG?.frames||[]).map(x=>({id:x.id,n:x.name,badge:x.badge,f:x}))],themes:["🎨 Thème du profil","pth",pthList().map(x=>({id:x.id,n:x.n,badge:x.badge,p:x.p}))]}[k];
+  const fld=L[1], cur=prof[fld]||"";
+  const lockTxt=it=>{const b=cfgFind("badges",it.badge);return b?`🔒 Débloque avec le badge « ${esc(b.name)} » (${esc(bdgRule(b))})`:"🔒 Verrouillé"};
+  showDialog(`<h3>${L[0]}</h3><div class="pick ${cur?"":"on"}" data-pick="${k}:"><div class="sw" style="background:var(--card)"></div><b>Aucun</b></div>${L[2].map(it=>{const ok=isOpen(it);return `<div class="pick ${cur===it.id?"on":""} ${ok?"":"lock"}" ${ok?`data-pick="${k}:${esc(it.id)}"`:""}>${it.p?`<div class="sw" style="background:${it.p.bg}"></div>`:it.f?`<div style="width:44px;flex:none;text-align:center">${frameWrap(`<div class="avatar" style="width:36px;height:36px;margin:4px auto;font-size:14px">A</div>`,frameAttrs(it.f))}</div>`:`<div class="sw" style="display:grid;place-items:center;background:var(--card)">🏷</div>`}<div class="txt"><b>${esc(it.n)}</b>${ok?"":`<br><small>${lockTxt(it)}</small>`}</div></div>`}).join("")||`<p class="mut">Rien à choisir pour le moment.</p>`}`);
+}
+function styleHtml(){return `<h2>Mon style</h2><div class="row"><button data-bdgs>🏅 Mes badges</button><button data-mystyle="titles">🏷 Titre</button><button data-mystyle="frames">🖼 Cadre</button><button data-mystyle="themes">🎨 Thème du profil</button></div>
+ <div class="row"><button data-privtog>${prof.priv?"🔒 Profil privé : activé":"🌍 Profil privé : désactivé"}</button></div><p class="mut"><small>Profil privé : même tes amis ne voient plus ta bibliothèque, ton journal ni ton top 10. Seuls ton pseudo et ta photo restent visibles.</small></p>`}
+
+/* --- clics --- */
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("[data-uvtab],[data-uvf],[data-uvmore],[data-surprise],[data-suradd],[data-rcom],[data-rshare],[data-cmtsend],[data-cmtdel],[data-addlist],[data-lpick],[data-lnew],[data-lnew2],[data-lopen],[data-lback],[data-lren],[data-ldel],[data-lrm],[data-lshare],[data-lsrch],[data-ladd],[data-lsave],[data-bdgs],[data-mystyle],[data-pick],[data-privtog]"); if(!t) return; const d=t.dataset;
+  if("uvtab" in d){uview.tab=d.uvtab;uview.n=40;drawUser();return}
+  if("uvf" in d){uview.f=d.uvf;uview.n=40;drawUser();return}
+  if("uvmore" in d){uview.n+=40;drawUser();return}
+  if("surprise" in d){surprise();return}
+  if("suradd" in d){const m=seen[+d.suradd]; if(m){setEntry(m,{s:"plan"});toast("Ajouté à ta liste « À voir ».")} t.disabled=true;return}
+  if("rcom" in d){const m=seen[+d.rcom]||reelShown.find(x=>x.id===+d.rcom);openComments(+d.rcom,m?title(m):"Bande-annonce");return}
+  if("rshare" in d){const m=seen[+d.rshare]||reelShown.find(x=>x.id===+d.rshare);if(m)pickFriend({kind:"trailer",aid:m.id,title:title(m),img:img(m)||""});return}
+  if("cmtsend" in d){
+    const ta=$("#cmttxt"), text=ta?.value.trim(); if(!text) return;
+    if(!prof.name){toast("Choisis d'abord un pseudo (Paramètres → Profil).");return}
+    const S=fb.S, aid=+d.cmtsend, t0=Date.now(); t.disabled=true;
+    try{await S.setDoc(S.doc(fb.db,"comments",acct.uid+"_"+aid+"_"+t0),{aid,uid:acct.uid,name:prof.name,text:text.slice(0,300),t:t0});ta.value="";loadComments(aid)}catch(x){toast(fbError(x))}
+    t.disabled=false;return}
+  if("cmtdel" in d){try{await fb.S.deleteDoc(fb.S.doc(fb.db,"comments",d.cmtdel));loadComments(+d.ca)}catch(x){toast(fbError(x))}return}
+  if("addlist" in d){addToListDialog(+d.addlist);return}
+  if("lpick" in d){const L=myLists.find(x=>x.id===d.lpick),id=+d.lid,m=seen[id]||list[id]?.m; if(L&&m&&!L.items.some(x=>x.id===id)){L.items.unshift(lItem(m));listSave();toast("Ajouté à « "+L.name+" ».")} $("#dlg").close();return}
+  if("lnew2" in d){const n=$("#lname2")?.value.trim(); if(!n)return; const m=seen[+d.lnew2]||list[+d.lnew2]?.m; const L={id:lid(),name:n.slice(0,40),items:m?[lItem(m)]:[]}; myLists.unshift(L);listSave();toast("Liste créée.");$("#dlg").close();return}
+  if("lnew" in d){const n=$("#lname")?.value.trim(); if(!n)return; myLists.unshift({id:lid(),name:n.slice(0,40),items:[]});listSave();listsTab();return}
+  if("lopen" in d){curList=d.lopen;listsTab();scrollTo(0,0);return}
+  if("lback" in d){curList="";listsTab();return}
+  if("lren" in d){const L=myLists.find(x=>x.id===curList);const n=prompt("Nouveau nom :",L?.name||"");if(L&&n&&n.trim()){L.name=n.trim().slice(0,40);listSave();listsTab()}return}
+  if("ldel" in d){if(confirm("Supprimer cette liste ?")){myLists=myLists.filter(x=>x.id!==curList);curList="";listSave();listsTab()}return}
+  if("lrm" in d){const L=myLists.find(x=>x.id===curList);if(L){L.items=L.items.filter(x=>x.id!==+d.lrm);listSave();listsTab()}e.stopPropagation();return}
+  if("lshare" in d){const L=myLists.find(x=>x.id===curList);if(L)pickFriend({kind:"list",aid:0,title:L.name,img:L.items[0]?.c||"",items:L.items.slice(0,30)});return}
+  if("lsrch" in d){
+    const q=$("#lsq")?.value.trim(), box=$("#lsres"); if(!q||!box) return; box.innerHTML=`<p class="msg">Recherche…</p>`;
+    try{const r=await gql(`query($q:String){Page(perPage:8){media(type:ANIME,search:$q,sort:SEARCH_MATCH,isAdult:false){${F}}}}`,{q});
+      box.innerHTML=(r.Page.media||[]).map(m=>{seen[m.id]=m;return `<div class="line"><div class="cover" ${cover(m)}></div><div class="txt"><b>${esc(title(m))}</b><br><small>${esc(info(m))}</small></div><button class="sm on" data-ladd="${m.id}">Ajouter</button></div>`}).join("")||`<p class="mut">Aucun résultat.</p>`}catch(x){box.innerHTML=`<p class="msg">${esc(errText(x))}</p>`}
+    return}
+  if("ladd" in d){const L=myLists.find(x=>x.id===curList),m=seen[+d.ladd];if(L&&m&&!L.items.some(x=>x.id===m.id)){L.items.unshift(lItem(m));listSave();listsTab()}return}
+  if("lsave" in d){try{const items=JSON.parse(d.lsave);const L=cleanLists([{id:lid(),name:d.lname||"Liste d'un ami",items}])[0];if(L){myLists.unshift(L);listSave();toast("Liste enregistrée dans « Mes listes ».")}}catch(x){}t.disabled=true;return}
+  if("bdgs" in d){await loadBadges();checkBadges();bdgsDialog();return}
+  if("mystyle" in d){await loadBadges();checkBadges();styleDialog(d.mystyle);return}
+  if("pick" in d){const [k,id]=d.pick.split(":"),f={titles:"title",frames:"frame",themes:"pth"}[k]; prof={...prof,[f]:id,t:Date.now()};write("kiroku.profile",prof);queueSync();queueProfile();toast("Style enregistré ✓");styleDialog(k);if(tab==="me"||tab==="settings")redrawMe();return}
+  if("privtog" in d){prof={...prof,priv:!prof.priv,t:Date.now()};write("kiroku.profile",prof);queueSync();clearTimeout(shT);publishProfile().then(()=>publishShared());toast(prof.priv?"Profil privé activé.":"Profil visible par tes amis.");if(tab==="settings")settingsTab();return}
+});
+loadBadges();
 
 applyProfile(); render(); refresh(); updateBell(); weeklyRecap();
 </script>
